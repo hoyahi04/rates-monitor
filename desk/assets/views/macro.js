@@ -164,8 +164,22 @@
     const FO = P.fomc;
     let fomcCard = null;
     if (FO && FO.redline) {
-      const red = h('p', { style: 'line-height:1.75;margin:0 0 10px' }, FO.redline.map(([k, t]) =>
-        k === 'eq' ? t + ' ' : k === 'del' ? h('del', { style: 'color:var(--up-ink)' }, t) : h('ins', { style: 'color:var(--down-ink);font-weight:600' }, t)).flatMap((x) => [x, ' ']));
+      const redTok = (toks) => toks.map(([k, t]) =>
+        k === 'eq' ? t + ' ' : k === 'del' ? h('del', { style: 'color:var(--up-ink)' }, t) : h('ins', { style: 'color:var(--down-ink);font-weight:600' }, t)).flatMap((x) => [x, ' ']);
+      // 레드라인을 문장 단위로 나눠, 바뀐 표현이 들어 있는 문장만 먼저 보여 준다 (전문은 접어 둠)
+      const sents = [[]];
+      for (const [k, t] of FO.redline) {
+        const cur = () => sents[sents.length - 1];
+        const lastEq = cur().filter((x) => x[0] === 'eq').pop();
+        if (cur().length && lastEq && cur()[cur().length - 1] === lastEq && /[.!?]$/.test(lastEq[1].trim())) sents.push([]);
+        if (k !== 'eq') { cur().push([k, t]); continue; }
+        t.split(/(?<=[.!?])\s+(?=[A-Z])/).forEach((piece, i) => { if (i > 0) sents.push([]); sents[sents.length - 1].push(['eq', piece]); });
+      }
+      const changed = sents.filter((s) => s.some((x) => x[0] !== 'eq'));
+      const red = h('div', { style: 'margin:0 0 10px' },
+        h('ul', { style: 'margin:0 0 6px 18px;line-height:1.75;padding:0' }, changed.map((s) => h('li', null, redTok(s)))),
+        h('details', null, h('summary', { style: 'cursor:pointer;font-size:12.5px;color:var(--ink2)' }, `성명 전문 보기 (바뀐 문장 ${changed.length}개 / 전체 ${sents.length}문장)`),
+          h('p', { style: 'line-height:1.75;margin:6px 0 0' }, redTok(FO.redline))));
       const m0 = FO.meetings[0], ds = m0.dissent;
       const sideKo = { hawk: '매파(더 긴축)', dove: '비둘기파(더 완화)', other: '기타' };
       const dTxt = ds.names.length ? ds.names.map((x) => `${x.name} ${sideKo[x.side]}`).join(', ') : '없음';
