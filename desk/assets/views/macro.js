@@ -320,15 +320,13 @@
         tools: [help('연준 기조 브리핑 읽는 법', [
           ['무엇', '매달 같은 틀로 자동 작성하는 요약입니다.'],
           ['출처', '한 줄 결론은 기조 판정표와 하우스 뷰 기울기에서, 현재 진단은 SEP 전망 대비 실제 값에서, 매크로 요소 점수는 팀 5필라 스코어보드(적용 중인 달)에서 가져옵니다.'],
-          ['주의할 점', '물가·실업률이 연준 전망에서 크게 벗어나거나 시장과 연준의 괴리가 크면 경고가 켜집니다.']])],
+          ['주의할 점', '물가·실업률이 연준 전망에서 크게 벗어나거나 시장과 연준의 괴리가 크면 경고가 켜집니다.'],
+          ['하우스 뷰', `컨센서스 ${F.n(T3.consensus, 2)}% + 기울기 ${F.bp(T3.tilt, 1)} = ${F.n(T3.ours, 2)}%, 선물 ${F.n(T3.futures, 2)}%와 차이 ${F.bp(T3.gap_b, 0)} → ${T3.signal}. 계산 흐름은 "컨센서스 vs 하우스 뷰" 카드에 있습니다.`]])],
         body: [UI.concl(BR.headline, `현재 진단: ${BR.diagnosis}.`),
           lab('매크로 요소', help('미리 정한 확인 신호', BR.factors.map((x) => [x.factor, `맞았다는 신호: ${x.confirm}. 틀렸다는 신호: ${x.refute}.`]), 'left')),
           UI.table([{ label: '요소', align: 'l', get: (x) => x.factor }, { label: '현재 값', align: 'l', get: (x) => x.now }, { label: '3개월', get: (x) => x.dir || '' },
             { label: '연준 전망', align: 'l', get: (x) => x.cons || '' }, { label: OF ? `팀 점수 (적용 중 · ${monKo(OF.apply_month)})` : '팀 점수', align: 'l', get: (x) => x.score },
 ], { rows: BR.factors, dense: true }),
-          lab(h('span', null, `하우스 뷰 ${F.n(T3.ours, 2)}% − 선물 ${F.n(T3.futures, 2)}% = 괴리 B ${F.bp(T3.gap_b, 0)} → ${T3.signal}`),
-            help('하우스 뷰 계산', [['컨센서스', `SME 중간값 ${F.n(T3.consensus, 2)}% (1년 뒤)`], ['기울기', `${F.bp(T3.tilt, 1)} (한도 ±${T3.cap}bp) · 근거 P2 ${F.s(T3.p2, 0)}, P3 ${F.s(T3.p3, 0)}`],
-              ['자세히', '아래 "컨센서스 vs 하우스 뷰" 카드에 계산 흐름이 있습니다.']], 'left')),
           BR.flags.length ? [lab('주의할 점'), h('ul', { style: 'margin:0 0 0 18px;color:var(--up-ink)' }, BR.flags.map((t) => h('li', null, t)))]
             : h('p', { cls: 'note' }, '켜진 경고 없음')] });
     }
@@ -467,7 +465,8 @@
           ['잠정 vs 적용 중', `여기 점수는 최신 발표까지 반영한 다음 달 잠정 점수입니다. 아래 기조 브리핑과 하우스 뷰는 지금 적용 중인 공식 점수(${OF ? F.md(OF.decision_date) + ' 판정 · ' + monKo(OF.apply_month) + ' 적용' : '월말 판정'})를 씁니다. 그래서 두 곳의 점수가 다를 수 있습니다.`],
           ['주의', '세 신호 모두 지나간 발표에 반응하는 값이라 예측이 아닙니다.'],
           ['자료 기준', `선물 가격은 ${P.asof || '–'} 기준, 정책금리 목표 범위는 ${F.n(P.lower, 2)}~${F.n(P.upper, 2)}%입니다.`]], 'left')),
-      tabs: [['releases', '지표 일정·서프라이즈'], ['cycle', '월별 지표 표'], ['policy', '정책금리 경로'], ['brief', '기조 브리핑'], ['cons', '컨센서스 vs 하우스 뷰'], ['stance', '기조 판정표'], ['fomc', 'FOMC 성명 리뷰'], ['cb', '연준 트래커'], ['infl', '인플레이션']],
-      body: [relCard, surChart('nfp', '고용', '천 명', 150), surChart('cpi', '근원 CPI', 'bp', 15), heatCard, pathCard, meetCard, briefCard, consCard, stanceCard, fomcCard, cbCard, inflCard].filter(Boolean) };
+      tabs: [['brief', '기조 브리핑'], ['releases', '지표 일정·서프라이즈'], ['cycle', '월별 지표 표'], ['policy', '정책금리 경로'], ['cons', '컨센서스 vs 하우스 뷰'], ['stance', '기조 판정표'], ['fomc', 'FOMC 성명 리뷰'], ['cb', '연준 트래커'], ['infl', '인플레이션']],
+      // 결론(기조 브리핑)을 먼저, 그 근거 자료를 아래에
+      body: [briefCard, relCard, surChart('nfp', '고용', '천 명', 150), surChart('cpi', '근원 CPI', 'bp', 15), heatCard, pathCard, meetCard, consCard, stanceCard, fomcCard, cbCard, inflCard].filter(Boolean) };
   };
 })();
