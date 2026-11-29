@@ -349,15 +349,23 @@
     let briefCard = null;
     if (BR) {
       const T3 = BR.three;
+      // 자료 쪽에서 온 개발용 괄호 설명(파일 이름 등)은 화면에서 빼고, 칸에 마우스를 올리면 보이게 한다
+      const devRe = /\s*\(([^)]*(?:\.csv|\.py|\.json|파이프라인)[^)]*)\)/;
+      const devFmt = (v) => {
+        const m = typeof v === 'string' ? v.match(devRe) : null;
+        return m ? h('span', { title: m[1], style: 'border-bottom:1px dotted var(--mute);cursor:help' }, v.replace(devRe, '')) : v;
+      };
+      const devNotes = BR.factors.map((x) => [x.factor, typeof x.now === 'string' ? x.now.match(devRe) : null]).filter((x) => x[1]).map(([f, m]) => [f, m[1]]);
       briefCard = UI.card({ id: 'brief', span: 'c12', title: '연준 기조 브리핑', cap: `${BR.asof} 기준 · 적용 중 점수` + (OF ? ` (${monKo(OF.apply_month)})` : ''),
         tools: [help('연준 기조 브리핑 읽는 법', [
           ['무엇', '매달 같은 틀로 자동 작성하는 요약입니다.'],
           ['출처', '한 줄 결론은 기조 판정표와 하우스 뷰 기울기에서, 현재 진단은 SEP 전망 대비 실제 값에서, 매크로 요소 점수는 팀 5필라 스코어보드(적용 중인 달)에서 가져옵니다.'],
           ['주의할 점', '물가·실업률이 연준 전망에서 크게 벗어나거나 시장과 연준의 괴리가 크면 경고가 켜집니다.'],
-          ['하우스 뷰', `컨센서스 ${F.n(T3.consensus, 2)}% + 기울기 ${F.bp(T3.tilt, 1)} = ${F.n(T3.ours, 2)}%, 선물 ${F.n(T3.futures, 2)}%와 차이 ${F.bp(T3.gap_b, 0)} → ${T3.signal}. 계산 흐름은 "컨센서스 vs 하우스 뷰" 카드에 있습니다.`]])],
+          ['하우스 뷰', `컨센서스 ${F.n(T3.consensus, 2)}% + 기울기 ${F.bp(T3.tilt, 1)} = ${F.n(T3.ours, 2)}%, 선물 ${F.n(T3.futures, 2)}%와 차이 ${F.bp(T3.gap_b, 0)} → ${T3.signal}. 계산 흐름은 "컨센서스 vs 하우스 뷰" 카드에 있습니다.`],
+          ...devNotes.map(([f, t]) => [`자료 상태 · ${f}`, t])])],
         body: [UI.concl(BR.headline, `현재 진단: ${BR.diagnosis}.`),
           lab('매크로 요소', help('미리 정한 확인 신호', BR.factors.map((x) => [x.factor, `맞았다는 신호: ${x.confirm}. 틀렸다는 신호: ${x.refute}.`]), 'left')),
-          UI.table([{ label: '요소', align: 'l', get: (x) => x.factor }, { label: '현재 값', align: 'l', get: (x) => x.now }, { label: '3개월', get: (x) => x.dir || '' },
+          UI.table([{ label: '요소', align: 'l', get: (x) => x.factor }, { label: '현재 값', align: 'l', get: (x) => x.now, fmt: devFmt }, { label: '3개월', get: (x) => x.dir || '' },
             { label: '연준 전망', align: 'l', get: (x) => x.cons || '' }, { label: OF ? `팀 점수 (적용 중 · ${monKo(OF.apply_month)})` : '팀 점수', align: 'l', get: (x) => x.score },
 ], { rows: BR.factors, dense: true }),
           BR.flags.length ? [lab('주의할 점'), h('ul', { style: 'margin:0 0 0 18px;color:var(--up-ink)' }, BR.flags.map((t) => h('li', null, t)))]
