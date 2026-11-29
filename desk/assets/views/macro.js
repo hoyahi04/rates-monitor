@@ -83,19 +83,38 @@
 
     // ── 월별 지표 표 ──
     const H = M.heat;
-    let lastGroup = null;
-    const heatCols = [{ label: '기준월', align: 'l', get: (r) => r.month, fmt: (v) => F.ym(v + '-01') }].concat(H.cols.map((c) => {
-      const first = c.group !== lastGroup;
-      lastGroup = c.group;
-      return { label: (first ? c.group + ' · ' : '') + c.label, title: `${c.group} · ${c.label}${c.unit ? ' (' + c.unit + ')' : ''}`,
-        get: (r) => r.cells[c.key][0], fmt: (v) => (ok(v) ? F.n(v, c.digits) : '–'), heat: (_, r) => UI.heat(r.cells[c.key][1], 2.2) };
-    }));
+    const heatCols = [{ label: '기준월', align: 'l', get: (r) => r.month, fmt: (v) => F.ym(v + '-01') }].concat(H.cols.map((c) => (
+      { label: c.label, title: `${c.group} · ${c.label}${c.unit ? ' (' + c.unit + ')' : ''}`,
+        get: (r) => r.cells[c.key][0], fmt: (v) => (ok(v) ? F.n(v, c.digits) : '–'), heat: (_, r) => UI.heat(r.cells[c.key][1], 2.2) })));
+    // 열 묶음(고용·물가·금리·위험) 이름은 머리줄 위에 한 번만 쓴다
+    const groupRow = () => {
+      const tr = h('tr', null, h('th', null, ''));
+      for (let i = 0; i < H.cols.length;) {
+        let j = i;
+        while (j < H.cols.length && H.cols[j].group === H.cols[i].group) j++;
+        tr.appendChild(h('th', { colspan: j - i, style: 'text-align:center;color:var(--ink);font-weight:600;border-bottom:1px solid var(--line);padding-bottom:2px' }, H.cols[i].group));
+        i = j;
+      }
+      return tr;
+    };
+    const HEAT_SHORT = 12;
+    const heatTable = (n) => { const w = UI.table(heatCols, { rows: H.rows.slice(0, n), dense: true }); const th = w.querySelector('thead'); th.insertBefore(groupRow(), th.firstChild); return w; };
+    const heatBody = h('div', null, heatTable(HEAT_SHORT));
+    const heatBtn = h('button', { cls: 'mini', type: 'button', 'aria-pressed': 'false', title: '보이는 기간을 바꿉니다' }, `${H.rows.length}개월 보기`);
+    let heatAll = false;
+    heatBtn.addEventListener('click', () => {
+      heatAll = !heatAll;
+      heatBtn.setAttribute('aria-pressed', String(heatAll));
+      heatBtn.textContent = heatAll ? `${HEAT_SHORT}개월만` : `${H.rows.length}개월 보기`;
+      heatBody.replaceChildren(heatTable(heatAll ? H.rows.length : HEAT_SHORT));
+    });
     const heatCard = UI.card({ id: 'cycle', span: 'c12', title: '월별 지표 표', cap: '기준월별 값', flush: true,
-      tools: [UI.scaleKey('금리 하락 쪽', '금리 상승 쪽'), help('월별 지표 표 읽는 법', [
+      tools: [UI.scaleKey('금리 하락 쪽', '금리 상승 쪽'), H.rows.length > HEAT_SHORT ? heatBtn : null, help('월별 지표 표 읽는 법', [
         ['색', '그 지표가 지난 5년 평균에서 어디쯤 있는지입니다. 빨강은 금리를 올리는 쪽(강한 고용, 높은 물가, 높은 금리), 파랑은 반대입니다.'],
         ['예외', '실업률과 실업수당 청구는 높을수록 파랑입니다.'],
-        ['기준', '금리와 MOVE는 월말 값입니다.']])],
-      body: UI.table(heatCols, { rows: H.rows, dense: true }) });
+        ['기준', '금리와 MOVE는 월말 값입니다.'],
+        ['기간', `처음에는 최근 ${HEAT_SHORT}개월만 보여 줍니다. 오른쪽 위 단추로 ${H.rows.length}개월 전체를 볼 수 있습니다.`]])],
+      body: heatBody });
 
     // ── 정책금리 경로 ──
     const snaps = P.snaps || [], base = snaps.find((x) => x.key === 'now') || snaps[0];
