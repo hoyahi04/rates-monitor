@@ -50,7 +50,7 @@
         ['예상 (대용치)', '시장 컨센서스가 아니라 직전 추세로 만든 대용치입니다. 그래서 실제 시장이 느낀 서프라이즈와 다를 수 있습니다.'],
         ['당일 2년·10년', '발표 당일 국채 금리 변화(bp)입니다.']])],
       body: UI.table([
-        { label: '지표', align: 'l', get: (r) => r.label, fmt: (v, r) => [v, h('span', { cls: 'sub2' }, r.ko)] },
+        { label: '지표', align: 'l', get: (r) => r.label, fmt: (v, r) => (r.ko ? [r.ko, h('span', { cls: 'sub2' }, v)] : v) },
         { label: '기준', align: 'l', get: (r) => r.ref, fmt: (v) => v || '–' },
         { label: '발표일', get: (r) => r.release, fmt: (v) => F.md(v) },
         { label: '실제', get: (r) => r.actual, fmt: (v, r) => [val(r, v), ' ', h('span', { cls: 'mute' }, r.unit)] },
@@ -375,7 +375,7 @@
     const meetCard = UI.card({ span: 'c5', title: 'FOMC 회의별 가격', cap: '회의 뒤 금리 (선물)', flush: true,
       tools: [UI.scaleKey('인하', '인상')],
       body: UI.table([{ label: '회의', align: 'l', get: (m) => m.date, fmt: (v) => `${v.slice(2, 4)}.${v.slice(5, 7)}.${v.slice(8)}` },
-        { label: '회의 뒤 금리', get: (m) => m.post, fmt: (v) => F.n(v, 3) + '%' },
+        { label: '회의 뒤 금리', get: (m) => m.post, fmt: (v) => F.n(v, 2) + '%' },
         { label: '이 회의', get: (m) => m.move, fmt: (v) => F.bp(v, 1), heat: (v) => UI.heat(v, 25) },
         { label: '누적', get: (m) => m.cum, fmt: (v) => F.bp(v, 1), heat: (v) => UI.heat(v, 75) },
         { label: '25bp 환산', title: '누적 변화를 25bp로 나눈 횟수', get: (m) => m.cum / 25, fmt: (v) => F.s(v, 1) + '회' }],
@@ -420,20 +420,19 @@
     const noiseBtn = h('button', { cls: 'mini', type: 'button' }, '정책 무관 포함');
     noiseBtn.addEventListener('click', () => { logState.noise = !logState.noise; noiseBtn.textContent = logState.noise ? '정책 관련만' : '정책 무관 포함'; drawLog(); });
     drawLog();
-    // 위원 성향 띠: 최근 90일 정책 발언 평균 (−0.5 비둘기 ~ +0.5 매파)
+    // 위원 성향: 최근 90일 정책 발언 평균 (−0.5 비둘기 ~ +0.5 매파). 위원별 가로 막대 (0에서 좌우로)
     let band = null;
     if (TN && TN.members.length) {
-      const W = 900, H0 = 44 + TN.members.length * 18, X = (v) => 20 + (Math.max(-0.5, Math.min(0.5, v)) + 0.5) * (W - 40);
-      const svg = UI.s('svg', { viewBox: `0 0 ${W} ${H0}`, width: '100%', role: 'img', 'aria-label': '위원 성향 띠' },
-        UI.s('line', { x1: X(-0.5), x2: X(0.5), y1: 14, y2: 14, stroke: 'var(--grid)', 'stroke-width': 6, 'stroke-linecap': 'round' }),
-        UI.s('line', { x1: X(0), x2: X(0), y1: 6, y2: H0 - 4, stroke: 'var(--mute)', 'stroke-dasharray': '2 3' }),
-        UI.s('text', { x: X(-0.5), y: H0 - 2, 'font-size': 10, fill: 'var(--mute)' }, '← 비둘기파'),
-        UI.s('text', { x: X(0.5), y: H0 - 2, 'font-size': 10, fill: 'var(--mute)', 'text-anchor': 'end' }, '매파 →'),
-        ...TN.members.flatMap((m, i) => [
-          UI.s('circle', { cx: X(m.avg), cy: 14, r: m.chair ? 6 : 4.5, fill: m.chair ? 'var(--s1)' : 'var(--ink)', 'fill-opacity': m.voter ? 0.9 : 0.35 }),
-          UI.s('line', { x1: X(m.avg), x2: X(m.avg), y1: 19, y2: 30 + i * 18 - 4, stroke: 'var(--axis)' }),
-          UI.s('text', { x: X(m.avg) + 6, y: 30 + i * 18 + 4, 'font-size': 11, fill: 'var(--ink)' }, `${m.name}${m.chair ? ' (의장)' : ''} ${F.s(m.avg, 2)} · ${m.n}건`)]));
-      band = svg;
+      const ms = TN.members.slice().sort((a, b) => b.avg - a.avg);
+      const w = (v) => Math.min(50, Math.abs(v) / 0.5 * 50);
+      band = h('div', { role: 'img', 'aria-label': '위원 성향', style: 'display:grid;grid-template-columns:max-content 1fr max-content;gap:7px 12px;align-items:center;font-size:12.5px;margin-top:4px' },
+        ms.flatMap((m) => [
+          h('span', { style: `color:var(--ink);font-weight:${m.chair ? 700 : 400};opacity:${m.voter ? 1 : 0.6}` }, m.name + (m.chair ? ' (의장)' : '')),
+          h('div', { style: 'position:relative;height:10px;background:var(--grid);border-radius:5px' },
+            h('div', { style: 'position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px dashed var(--mute)' }),
+            h('div', { style: `position:absolute;top:0;bottom:0;${m.avg >= 0 ? 'left' : 'right'}:50%;width:${w(m.avg)}%;background:${m.avg >= 0 ? 'var(--up)' : 'var(--down)'};border-radius:5px;opacity:${m.voter ? 0.9 : 0.4}` })),
+          h('span', { cls: 'num', style: 'color:var(--ink2)' }, `${F.s(m.avg, 2)} · ${m.n}건`)]),
+        h('span'), h('div', { style: 'display:flex;justify-content:space-between;font-size:11px;color:var(--mute)' }, h('span', null, '← 비둘기파 −0.5'), h('span', null, '0'), h('span', null, '+0.5 매파 →')), h('span'));
     }
     const chairList = TN && TN.chair_recent.length ? h('ul', { cls: 'list' }, TN.chair_recent.map((x) => h('li', null, h('span', { cls: 'when' }, F.md(x.date)),
       h('span', { cls: 'what' }, h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer' }, x.title), h('small', null, x.kind, h('span', { cls: tagCls[x.tag], style: 'margin-left:6px;font-weight:600' }, `${x.tag} ${F.s(x.net, 2)}`),
@@ -451,7 +450,7 @@
         h('div', { cls: 'c4' }, sub('커뮤니케이션 로그 (45일)'), h('div', { style: 'display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px' }, ...gBtns, noiseBtn), commsList),
         h('div', { cls: 'c4' }, sub('연준 예정 일정 (미 동부 시각)'), talkList)),
         h('div', { cls: 'grid', style: 'margin-top:14px' },
-          h('div', { cls: 'c8' }, sub(`위원 성향 띠 (최근 ${TN ? TN.band_days : 90}일)`, help('위원 성향 띠', [['무엇', `위원별 최근 ${TN ? TN.band_days : 90}일 정책 발언 성향의 평균입니다. 왼쪽이 비둘기파, 오른쪽이 매파입니다.`], ['점', '진한 점은 투표권자, 파란 큰 점은 의장입니다.']], 'left')),
+          h('div', { cls: 'c8' }, sub(`위원 성향 (최근 ${TN ? TN.band_days : 90}일)`, help('위원 성향', [['무엇', `위원별 최근 ${TN ? TN.band_days : 90}일 정책 발언 성향의 평균입니다. 막대가 0에서 오른쪽(빨강)으로 길수록 매파, 왼쪽(파랑)으로 길수록 비둘기파입니다.`], ['표시', '막대가 진하면 투표권자, 이름이 굵으면 의장입니다. 오른쪽 숫자는 평균 성향과 발언 수입니다.']], 'left')),
             band || h('p', { cls: 'mute' }, '성향 자료가 없습니다')),
           h('div', { cls: 'c4' }, sub(`의장${TN && TN.chair ? ' ' + TN.chair : ''} 최근 발언`), chairList))] });
 
