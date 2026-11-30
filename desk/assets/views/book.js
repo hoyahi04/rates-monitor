@@ -323,7 +323,6 @@
       const hit = (k) => `${S.hit[k][0]} / ${S.hit[k][1]}개월`;
       cards.push(h('div', { cls: 'tiles c12' },
         UI.tile({ lab: `${B.start.slice(0, 4)}년 말 이후 초과수익`, val: F.s(ex('itd'), 0), unit: 'bp', note: `연 ${F.s(S.excess_ann_bp, 1)}bp` }),
-        UI.tile({ lab: '정보비율', val: F.n(S.ir, 2), note: `사후 추적오차 ${F.n(S.te_all_bp, 0)}bp` }),
         UI.tile({ lab: '적중률', val: F.n(S.months_win / S.months_active * 100, 0), unit: '%', note: `포지션을 든 ${S.months_active}개월 중 ${S.months_win}개월` }),
         UI.tile({ lab: '최대 낙폭 (MDD)', val: F.n(S.mdd_p, 1), unit: '%', note: `벤치마크 ${F.n(S.mdd_b, 1)}% · 상대 ${F.n(S.mdd_rel_bp, 0)}bp` }),
         UI.tile({ lab: '연 수익률', val: F.n(S.ann_p, 2), unit: '%', note: `벤치마크 ${F.n(S.ann_b, 2)}%` })));
