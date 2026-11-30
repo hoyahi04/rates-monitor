@@ -972,6 +972,39 @@ def meeting_scorecard(policy, sep):
                       "prev_median": sep.get("prev_median"), "prev_label": sep.get("prev_label")}
 
 
+def growth_jobs_block():
+    """매크로 화면의 '성장 지표'·'고용 지표' 카드: 02_growth_jobs 폴더 CSV의 최근 5년 (월별) · 3년 (분기)"""
+    f = ROOT / "macro" / "02_growth_jobs"
+
+    def rows(name):
+        p = f / name
+        return list(csv.DictReader(open(p, encoding="utf-8"))) if p.exists() else []
+
+    def fl(x):
+        try:
+            return float(x)
+        except (TypeError, ValueError):
+            return None
+
+    out = {}
+    g, q = rows("growth_monthly.csv")[-60:], rows("gdp_quarterly.csv")[-12:]
+    if g:
+        out["growth"] = {"months": [r["date"] for r in g], "cfnai": [fl(r["cfnai_ma3"]) for r in g],
+                         "gdp_q": [f"{r['quarter_start'][2:4]}Q{(int(r['quarter_start'][5:7]) - 1) // 3 + 1}" for r in q],
+                         "gdp": [fl(r["gdp_saar"]) for r in q]}
+    j, c = rows("jobs_monthly.csv")[-60:], rows("claims_weekly.csv")
+    if j:
+        sahm = {r["date"]: fl(r["sahm"]) for r in g}
+        c4 = [fl(r["ic4wsa_k"]) for r in c]
+        out["jobs"] = {"months": [r["date"] for r in j], "ur": [fl(r["unrate"]) for r in j],
+                       "ur3_chg3": [fl(r["unrate_3m_avg_chg3"]) for r in j], "nfp": [fl(r["payems_chg"]) for r in j],
+                       "nfp3": [fl(r["payems_chg_3m_avg"]) for r in j], "nfp12": [fl(r["payems_chg_12m_avg"]) for r in j],
+                       "sahm": [sahm.get(r["date"]) for r in j],
+                       "claims4w": c4[-1] if c4 else None, "claims_week": c[-1]["week_ending"] if c else None,
+                       "claims_chg13": round((c4[-1] / c4[-14] - 1) * 100, 1) if len(c4) > 14 and c4[-1] and c4[-14] else None}
+    return out
+
+
 def macro_block(I, grid, cols, events):
     pol, gro, inf = I["pol_s"], I["gro_s"], I["inf_s"]
     gd, idt, pd = I["gro_d"], I["inf_d"], I["pol_d"]
@@ -1088,7 +1121,8 @@ def macro_block(I, grid, cols, events):
     meeting_scorecard(policy, I["extra"].get("sep"))
     return {"releases": releases, "exp_is_proxy": proxy, "hist": hist, "heat": heat, "policy": policy,
             "infl": {"core_pce_yoy": ic["yoy"], "core_pce_3m": ic["ann3"], "core_pce_6m": ic["ann6"], "pce_ref": ic["pce_ref"],
-                     "cpi_3m": ic["cpi"].get("ann3"), "cpi_ref": ic["cpi"]["ref"], "mich": mich[-1] if mich else None}}
+                     "cpi_3m": ic["cpi"].get("ann3"), "cpi_ref": ic["cpi"]["ref"], "mich": mich[-1] if mich else None},
+            **growth_jobs_block()}
 
 
 # ───────────────────────── 수급·펀딩 ─────────────────────────

@@ -9,6 +9,8 @@
 3) 컨센서스 입력 틀               → nfp_consensus.csv   (survey 열은 Bloomberg에서 직접 입력, 다시 실행해도 보존)
 4) ISM 제조업 입력 틀             → ism_manufacturing.csv (FRED에 없음. pmi 열은 직접 입력, 다시 실행해도 보존)
 5) 정책금리 목표 상단 변경일      → policy_rate.csv     (국면 구분용)
+6) 성장 지표 (FRED)               → growth_monthly.csv (CFNAI 3개월 평균, 실시간 Sahm 지표), gdp_quarterly.csv (실질 GDP 전기 대비 연율)
+   대시보드 매크로 화면의 '성장 지표'·'고용 지표' 카드에 쓴다
 
 실행:  python3 fetch_data.py          (analyze.py가 있으면 이어서 실행)
        python3 fetch_data.py --no-analyze
@@ -28,6 +30,8 @@ START = "2010-01-01"       # 2015년 시작 + 12개월 평균·룩백 여유
 RT_START = "2013-06-01"    # 빈티지 수집 시작(2015년 백테스트 + 직전 12개월 평균 여유)
 MONTHLY = [("payems", "PAYEMS"), ("unrate", "UNRATE")]
 WEEKLY = [("icsa_k", "ICSA"), ("ic4wsa_k", "IC4WSA")]
+GROWTH_M = [("cfnai_ma3", "CFNAIMA3"), ("sahm", "SAHMREALTIME")]   # 월별, 기준월 1일
+GDP_Q = [("gdp_saar", "A191RL1Q225SBEA")]                          # 분기, 분기 첫날
 SCALE = {"icsa_k": 1e-3, "ic4wsa_k": 1e-3}  # FRED 원자료가 건 → 천 건
 RELEASE_ID = 50            # ALFRED release id: Employment Situation
 UA = {"User-Agent": "curl/8.7.1"}  # FRED는 브라우저형 UA를 지연/차단함
@@ -255,8 +259,17 @@ def policy_rate():
     print(f"policy    변경 {len(rows) - 1}회, 현재 상단 {rows[-1][1]}% ({rows[-1][0]}~)")
 
 
+def growth():
+    """성장 지표: CFNAI 3개월 평균(0 = 추세 성장, −0.7 아래 = 침체 위험), 실시간 Sahm 지표, 실질 GDP 전기 대비 연율(%)"""
+    m, q = fetch(GROWTH_M), fetch(GDP_Q)
+    write_csv(HERE / "growth_monthly.csv", ["date"] + [n for n, _ in GROWTH_M], [[d] + [m[d].get(n) for n, _ in GROWTH_M] for d in sorted(m)])
+    write_csv(HERE / "gdp_quarterly.csv", ["quarter_start", "gdp_saar"], [[d, q[d].get("gdp_saar")] for d in sorted(q)])
+    print(f"growth    CFNAI·Sahm {len(m)}개월, GDP {len(q)}분기", file=sys.stderr)
+
+
 def main():
     latest_vintage()
+    growth()
     consensus_template(realtime())
     policy_rate()
     if "--no-analyze" not in sys.argv and (HERE / "analyze.py").exists():
