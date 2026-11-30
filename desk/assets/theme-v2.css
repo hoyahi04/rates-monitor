@@ -51,7 +51,6 @@
 [data-version="2"] .brand .ver { margin: 0; background: var(--hl); color: var(--hl-ink); }
 [data-version="2"] .nav a { display: block; padding: 8px 20px 8px 18px; border-radius: 0; border-left: 2px solid transparent; color: var(--ink2); font-size: 14px; }
 [data-version="2"] .nav a svg { display: none; }
-[data-version="2"] .nav a small { margin-top: 1px; }
 [data-version="2"] .nav a:hover { background: none; color: var(--ink); text-decoration: none; }
 [data-version="2"] .nav a[aria-current="page"] { background: none; color: var(--ink); font-weight: 700; border-left-color: var(--hl); }
 [data-version="2"] .nav .sep { margin: 10px 20px; background: var(--line2); }

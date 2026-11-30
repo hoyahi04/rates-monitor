@@ -58,7 +58,7 @@
   function icon(d) { return s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d })); }
   function buildShell() {
     const nav = h('nav', { cls: 'nav', 'aria-label': '메뉴' }, MENU.map((m) => (m.sep ? h('div', { cls: 'sep' })
-      : h('a', { href: '#/' + m.id, 'data-route': m.id }, icon(m.icon), h('span', null, m.name, h('small', null, m.q))))));
+      : h('a', { href: '#/' + m.id, 'data-route': m.id }, icon(m.icon), h('span', null, m.name)))));
     // 버전은 2 하나뿐이다 (2026-11-28 버전 1 정리). index.html이 data-version="2"로 theme-v2.css를 켠다.
     const ver = '2';
     const side = h('aside', { cls: 'side' },

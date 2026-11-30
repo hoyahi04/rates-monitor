@@ -67,7 +67,6 @@ button, select, input { font: inherit; color: inherit; }
   color: var(--ink2); text-decoration: none; line-height: 1.25;
 }
 .nav a svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.nav a small { display: block; font-size: 11.5px; color: var(--mute); font-weight: 400; }
 .nav a:hover { background: var(--wash); }
 .nav a[aria-current="page"] { background: var(--accent-wash); color: var(--ink); font-weight: 600; }
 .nav a[aria-current="page"] svg { stroke: var(--accent); }
@@ -262,7 +261,7 @@ table.t tfoot td { border-top: 1px solid var(--line); font-weight: 600; }
   .brand { padding: 4px 8px; width: 100%; }
   .nav { display: flex; flex-wrap: wrap; gap: 2px; }
   .nav a { grid-template-columns: 18px auto; padding: 6px 9px; }
-  .nav a small, .nav .sep, .side .foot { display: none; }
+  .nav .sep, .side .foot { display: none; }
   .top { padding: 10px 16px; position: static; }
   .view { padding: 16px 16px 50px; }
   .vhead h1 { font-size: 19px; }
