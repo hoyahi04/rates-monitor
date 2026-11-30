@@ -158,7 +158,13 @@
         krdStrip,
         h('p', { cls: 'note' }, K.note || '포트폴리오·리스크 화면의 KRD 표와 같은 값입니다.')] });
 
-    return { q: 'Desk Overview', title, lead, usOnly: true,
+    const hero = { name: 'Desk Overview',
+      status: [ok(exW) ? { text: Math.abs(exW) < 0.5 ? '이번 주 벤치마크와 비슷' : `이번 주 벤치마크 ${exW > 0 ? '상회' : '하회'}`, tone: Math.abs(exW) < 0.5 ? '' : exW > 0 ? 'good' : 'bad' } : null,
+        { text: posDir ? `듀레이션 ${posDir > 0 ? '확대' : '축소'} 중` : '듀레이션 중립', tone: posDir ? 'acc' : '' }].filter(Boolean),
+      kpis: [{ lab: 'UST 10Y', val: F.n(y10.level, 2), unit: '%', note: `1주 ${F.bp(w)} · 1일 ${F.bp(y10.chg.d1)}` },
+        { lab: 'Weekly Excess', val: ok(exW) ? F.s(exW, 1) : '–', unit: 'bp', note: '한 주 동안 벤치마크 대비 초과수익' },
+        { lab: 'Active Duration', val: F.s(act, 2), unit: '년', note: `포트폴리오 ${F.n(B.dur_p, 2)}년 · 벤치마크 ${F.n(B.dur_b, 2)}년` }] };
+    return { q: 'Desk Overview', title, lead, usOnly: true, hero,
       sub: `근거: 한 주 동안 10년 금리 ${F.bp(w)}, 액티브 듀레이션 ${F.s(act, 2)}년, 벤치마크 대비 ${F.bp(exW, 1)}. ${D.meta.asof} 종가 기준이고, 숫자의 빨강은 오름, 파랑은 내림입니다.`,
       body: [purpose, actCard, tiles, xaCard, h('div', { cls: 'stack c7' }, bookCard, scoreCard), h('div', { cls: 'stack c5' }, evCard, newsCard)] };
   };

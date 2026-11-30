@@ -159,7 +159,15 @@
 
     const title = good.length && bad.length ? `${F.josa(names(good), '은', '는')} 국채에 유리하게, ${F.josa(names(bad), '은', '는')} 불리하게 움직이고 있습니다`
       : bad.length ? `${F.josa(names(bad), '이', '가')} 국채에 불리한 국면입니다` : good.length ? `${F.josa(names(good), '이', '가')} 국채에 유리한 국면입니다` : '크로스에셋에서 뚜렷한 신호가 없습니다';
-    return { title, usOnly: true,
+    const corr = P.sp && ok(P.sp.r60) ? P.sp.r60 : null;
+    const hero = { name: 'Cross-Asset',
+      status: [{ text: bad.length && !good.length ? '국채에 불리' : good.length && !bad.length ? '국채에 유리' : good.length ? '유리·불리 엇갈림' : '뚜렷한 신호 없음',
+        tone: bad.length && !good.length ? 'bad' : good.length && !bad.length ? 'good' : '' },
+        { text: `변동성 ${quad}`, tone: quad === '평온' ? 'good' : quad === '동반 스트레스' ? 'bad' : 'warn' }],
+      kpis: [{ lab: 'S&P 500', val: xa.sp500 ? F.s(xa.sp500.w1, 1) : '–', unit: '% 1주', note: xa.sp500 ? `1달 ${F.s(xa.sp500.m1, 1)}% · ${F.n(xa.sp500.level, 0)}` : '' },
+        { lab: 'MOVE', val: xa.move ? F.n(xa.move.level, 0) : '–', unit: '', note: `3년 80%분위 ${F.n(V.p80[1], 0)} · VIX ${xa.vix ? F.n(xa.vix.level, 1) : '–'}` },
+        { lab: 'Stock–Bond Corr', val: ok(corr) ? F.s(corr, 2) : '–', unit: '60일', note: '주가와 국채 금리 일별 변화의 상관' }] };
+    return { title, usOnly: true, hero,
       lead: `${X.pairs.length}개 관계 중 ${tally}. 주식-국채 60일 상관 ${sgn(P.sp && P.sp.r60)}, 1년 ${sgn(P.sp && P.sp.r250)}`,
       sub: `상관은 일별 변화 기준이고 ±${X.th}를 넘어야 국면 이름이 붙습니다. 자세한 설명은 카드마다 오른쪽 위 ? 단추에 있습니다. 숫자는 ${X.pairs[0].date} 종가 기준입니다.`,
       tabs: [['board', '국면 보드'], ['detail', '관계 자세히'], ['fx', '해외 수요'], ['cmdty', '원자재·인플레'], ['vol', '변동성'], ['strategy', '전략 연결'], ['table', '자산별 등락']],
