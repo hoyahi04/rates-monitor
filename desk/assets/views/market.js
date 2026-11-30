@@ -150,7 +150,7 @@
     return { title: con.title, lead: headline(blk, name), usOnly: false, hero,
       sub: `${con.why ? '근거: ' + con.why + '. ' : ''}${blk.asof} 종가이고, 상단의 지역·만기·자산군 필터가 이 화면의 표와 차트에 적용됩니다.`,
       tabs: [['curve', '커브 모니터'], ['heat', '금리 히트맵'], ['months', '월별 변화'], ['spreads', '스프레드 보드'], ['xasset', '크로스에셋'], ['bonds', '지표물']],
-      body: [curveCard, heatCard, monthCard, spreadCard, xCard, bondCard] };
+      pages: { curve: [curveCard], heat: [heatCard], months: [monthCard], spreads: [spreadCard], xasset: [xCard], bonds: [bondCard] } };
   };
 
   /* 종목 표의 한 줄 → 채권 상세에 넘길 값 */

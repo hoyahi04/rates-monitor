@@ -147,6 +147,6 @@
       help: UI.help('이 결론의 근거', [['근거', why + '.'],
         ['말 풀이', '수급 약세는 장기 금리를 올리는 쪽, 강세는 내리는 쪽입니다. IORB는 지급준비금 이자율, SOFR는 국채 담보 익일물 레포 금리입니다. %ile은 지난 3년 가운데 백분위로, 80 이상이면 펀딩 타이트로 봅니다.'], ['주의', '수급 신호는 과거에 커브 방향을 잘 맞히지 못했으므로 예측이 아니라 지금 상태의 요약으로 읽으세요.'], ['자료', '입찰은 재무부, 포지션은 CFTC(주 1회), 조달 금리는 뉴욕 연준과 FRED 자료입니다.']]),
       tabs: [['auctions', '입찰·발행 캘린더'], ['issuance', '순발행'], ['positioning', '포지셔닝'], ['funding', '레포·펀딩']],
-      body: [upCard, resCard, issCard, somaCard, cfCard, fundCard] };
+      pages: { auctions: [upCard, resCard], issuance: [issCard, somaCard], positioning: [cfCard], funding: [fundCard] } };
   };
 })();

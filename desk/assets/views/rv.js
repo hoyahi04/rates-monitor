@@ -261,6 +261,6 @@
         ['말 풀이', 'z는 지난 3년 평균에서 표준편차 몇 배 떨어졌는지입니다. 벨리 저평가는 가운데 만기 금리가 양옆보다 높다는 뜻입니다. 평균회귀 캐리는 되돌림 쪽 포지션을 3개월 들고 있을 때의 캐리+롤다운(bp)입니다. 손익분기는 금리가 그만큼 올라도 3개월 손익이 0인 폭, TP는 기간 프리미엄입니다.'],
         ['기간 프리미엄', `10년 금리 ${y10 ? F.n(y10.level, 2) : '–'}% 가운데 기간 프리미엄은 ${tp10 ? F.n(tp10.level, 2) : '–'}%입니다.`]]),
       tabs: [['value', '커브 밸류에이션'], ['bonds', '종목 상대가치'], ['screener', '전략 스크리너'], ['builder', 'Trade Builder'], ['backtest', '백테스터']],
-      body: [tpCard, rvCard, scrCard, tbCard, btCard] };
+      pages: { value: [tpCard], bonds: [rvCard], screener: [scrCard], builder: [tbCard], backtest: [btCard] } };
   };
 })();
