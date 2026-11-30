@@ -188,7 +188,11 @@
     const pop = h('div', { cls: 'help-pop' + (align === 'left' ? ' l' : ''), role: 'dialog', 'aria-label': title, hidden: true },
       h('b', { cls: 'ht' }, title),
       Array.isArray(body) ? body.map(([k, v]) => h('div', { cls: 'hs' }, k ? h('em', null, k) : null, h('p', null, v))) : body);
-    const btn = h('button', { cls: 'help', type: 'button', 'aria-label': title + ' 설명 보기', 'aria-expanded': 'false', title: '설명 보기' }, '?');
+    const btn = h('button', { cls: 'help', type: 'button', 'aria-label': title + ' 설명 보기', 'aria-expanded': 'false', title: '설명 보기' },
+      s('svg', { viewBox: '0 0 16 16', width: 16, height: 16, 'aria-hidden': 'true' },
+        s('circle', { cx: 8, cy: 8, r: 6.75, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.3 }),
+        s('path', { d: 'M6.2 6.3a1.85 1.85 0 1 1 2.6 1.7c-.5.25-.8.6-.8 1.15v.35', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.3, 'stroke-linecap': 'round' }),
+        s('circle', { cx: 8, cy: 11.4, r: .8, fill: 'currentColor' })));
     const close = () => { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', outside, true); };
     const outside = (e) => { if (!wrap.contains(e.target)) close(); };
     btn.addEventListener('click', (e) => {

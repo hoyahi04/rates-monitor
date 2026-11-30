@@ -301,8 +301,14 @@ table.t tfoot td { border-top: 1px solid var(--line); font-weight: 600; }
 
 /* <?> 설명 단추와 작은 창 (UI.help) */
 .help-wrap { position: relative; display: inline-flex; vertical-align: 1px; }
-.help { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink2); font: 700 11px/16px inherit; cursor: pointer; }
-.help:hover, .help[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.help { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--mute); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: color .12s; }
+.help svg { display: block; }
+.help:hover, .help[aria-expanded="true"] { color: var(--ink); }
+.help:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* 화면 머리의 ? : 위쪽 회색 줄 높이, 오른쪽 끝에 고정 */
+.vhead.has-help { position: relative; }
+.vhead.has-help > .vhelp { position: absolute; top: 0; right: 0; }
+.vhead.has-help > .q, .vhead.has-help > h1 { padding-right: 36px; }
 .help-pop { position: absolute; z-index: 40; top: 24px; right: -6px; width: min(420px, 86vw); max-height: 70vh; overflow: auto; background: var(--raise); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 12px 14px; text-align: left; white-space: normal; font-size: 12.5px; line-height: 1.6; color: var(--ink); font-weight: 400; }
 .help-pop.l { right: auto; left: -6px; }
 .help-pop .ht { display: block; font-size: 13px; margin-bottom: 6px; }
