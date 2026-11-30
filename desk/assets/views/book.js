@@ -15,6 +15,41 @@
   const OLD = { krd: 'positions', compose: 'positions', exposure: 'positions', limit: 'risk', adjust: 'trade', stress: 'scenario', trades: 'blotter', attribution: 'perf', months: 'perf' };
   const COST_BP = 0.25;      // 매매 검토에 쓰는 거래비용 가정: 금리 0.25bp (매수·매도 호가 차이의 절반)
 
+  // 카드마다 오른쪽 위 ? 단추에 넣는 설명. 키는 카드 제목
+  const HELP = {
+    '액티브 금리 노출': [['무엇', '만기별로 포트폴리오가 벤치마크보다 금리 위험(DV01)을 얼마나 더 들고 있는지입니다. 단위는 그 만기 금리가 1bp 움직일 때의 달러 손익입니다.'],
+      ['읽는 법', '+ 막대는 그 만기 금리가 내리면 벤치마크보다 더 벌고, 오르면 더 잃는 자리입니다. − 막대는 반대입니다. 막대를 모두 더하면 액티브 DV01입니다.']],
+    '위험 한도': [['무엇', '추적오차, VaR, 손실 같은 위험 지표를 한도와 비교한 표입니다.'], ['소진율', '현재 값 ÷ 한도입니다. 80%부터 주의, 100%를 넘으면 한도 초과로 봅니다.']],
+    '오늘 손익': [['무엇', '전 영업일 대비 포트폴리오 손익과 그 원인입니다. 시간이 흘러서 생긴 몫(캐리·롤다운)과 금리가 움직여서 생긴 몫으로 나눕니다.']],
+    '지금 포지션': [['무엇', '지난 월말 리밸런싱에서 규칙이 정한 포지션과 그 뒤로 쌓인 손익입니다.'], ['규칙', '매크로 점수표가 Duration, Slope, Curvature 포지션을 정하고, 매달 마지막 영업일 종가에 실행합니다.']],
+    '손익 분해': [['무엇', '손익을 캐리(받는 이자), 롤다운(만기가 줄며 금리가 내려가는 효과), 금리 수준·기울기 변화, 볼록성으로 나눈 표입니다.'],
+      ['읽는 법', '포트폴리오와 벤치마크를 같은 방식으로 나눠, 어느 요인에서 벤치마크와 차이가 났는지 봅니다.']],
+    '실현 · 미실현': [['무엇', '실현 손익은 팔아서 확정된 손익, 미실현 손익은 들고 있는 종목의 평가 손익입니다. 모두 지난 리밸런싱 가격 기준입니다.']],
+    '보유 종목': [['무엇', '지금 들고 있는 종목입니다. 만기 구간마다 모형 국채 한 종목을 둡니다.'], ['액티브 듀레이션 기여도', '비중 × 듀레이션의 포트폴리오 − 벤치마크입니다. 합치면 액티브 듀레이션입니다.'],
+      ['주의', '실제 CUSIP이 아니라 그날 par 금리로 발행됐다고 본 모형 채권입니다.']],
+    'Key Rate DV01 (KR01)': [['무엇', '만기 하나(1·2·3·5·7·10·20·30년)의 금리만 1bp 내렸을 때 종목별 손익입니다.'], ['읽는 법', '줄은 종목, 칸은 만기입니다. 액티브 줄이 +인 만기는 그 금리가 내리면 벤치마크보다 더 법니다.']],
+    '만기별 자산 배분': [['무엇', '평가금액을 만기 구간별로 나눈 비중입니다. 자금을 어디에 두었는지 봅니다.'], ['주의', '구간 비중은 벤치마크와 같게 두고, 포지션은 구간 안 만기를 옮겨 만듭니다. 그래서 위험은 아래 듀레이션 기여에서 차이가 납니다.']],
+    'BM 대비 액티브 듀레이션': [['무엇', '구간별 듀레이션 기여(비중 × 듀레이션)가 벤치마크와 얼마나 다른지입니다.'], ['읽는 법', '+는 그 구간에서 금리 위험을 벤치마크보다 더 든 것입니다. 합이 액티브 듀레이션입니다.']],
+    'VaR': [['무엇', '하루에 이 정도 이상 잃을 확률이 5%(또는 1%)인 금액입니다.'], ['계산', '최근 3년 일별 손익을 크기순으로 늘어놓고 하위 5%, 1% 자리 값을 읽었습니다 (역사적 시뮬레이션).'],
+      ['상대 VaR', '벤치마크 대비 하루 손실 기준입니다.']],
+    '추적오차': [['무엇', '포트폴리오 수익률과 벤치마크 수익률 차이의 1년 변동성(bp)입니다. 벤치마크에서 얼마나 벗어나 있는지 보여 줍니다.'],
+      ['사전 vs 사후', '사전은 지금 포지션에 최근 금리 변동성을 곱해 추정한 값, 사후는 실제로 난 차이에서 잰 값입니다.']],
+    '손실 한도를 넘은 기록': [['무엇', '벤치마크 대비 월·연 손실 한도를 넘은 적이 있는지 2014년 말부터 센 기록입니다.']],
+    '매매 전 위험 점검': [['무엇', '지금 포트폴리오에 매매를 하나 얹으면 위험이 어떻게 바뀌는지 미리 계산합니다. 실제로 매매하지는 않습니다.'],
+      ['쓰는 법', '오른쪽 위에서 매매 종류와 크기($/bp)를 고릅니다. 추적오차·VaR·한도 소진율이 매매 전후로 얼마나 바뀌는지 보고, 한도 안인지 확인합니다.'],
+      ['크기', '$500 / bp는 금리가 1bp 움직일 때 이 매매로 $500를 벌거나 잃는 크기입니다.']],
+    '커브 시나리오': [['무엇', '커브 모양이 바뀌는 네 가지 경우(불·베어 × 스티프닝·플래트닝)의 손익입니다.'], ['읽는 법', '포트폴리오 손익은 절대 금액, 벤치마크 대비는 벤치마크보다 더 벌거나 잃은 폭입니다. 운용 성과는 벤치마크 대비로 봅니다.']],
+    '평행 이동': [['무엇', '모든 만기 금리가 똑같이 움직일 때의 손익입니다.'], ['읽는 법', '듀레이션이 벤치마크보다 길면 금리가 내릴 때 벤치마크 대비 +, 오를 때 −가 됩니다.']],
+    '스트레스 테스트': [['무엇', '과거 큰 사건(테이퍼 탠트럼, 코로나, 2022년 긴축 등) 때의 금리 변화를 지금 포트폴리오에 그대로 넣은 손익입니다.'], ['주의', '그 사이 받는 이자는 빼고, 듀레이션과 볼록성으로 계산했습니다.']],
+    '거래 내역': [['무엇', '리밸런싱 때 종목 단위로 사고판 기록입니다. 월말 종가에 체결했다고 봅니다.']],
+    '포지션 변경 기록': [['무엇', '규칙이 포지션을 바꾼 날과 이유(점수 변화)입니다. 재량 거래는 없습니다.']],
+    '포트폴리오 vs 벤치마크': [['무엇', '고른 기간 첫날을 0%로 놓고 포트폴리오와 벤치마크의 누적 수익률을 겹쳐 그린 것입니다.'],
+      ['읽는 법', '파란 선이 회색 선보다 위면 그때까지 벤치마크를 앞선 것입니다. 두 선의 차이가 초과수익이고 보통 수십 bp라 선이 거의 겹칩니다. 차이는 아래 숫자와 표에서 봅니다.']],
+    '전략별 기여': [['무엇', '초과수익을 Duration, Slope, Curvature 포지션이 각각 얼마나 냈는지 나눈 표입니다.'], ['적중', '포지션을 든 달 가운데 그 포지션이 벤치마크 대비 이익을 낸 달의 수입니다.']],
+    '월별 · 연도별 초과수익': [['무엇', '달마다 벤치마크를 얼마나 앞서거나 뒤졌는지(bp)입니다.'], ['색', '빨강은 앞선 달, 파랑은 뒤진 달입니다.']],
+  };
+  const card = (o) => (HELP[o.title] ? UI.card(Object.assign({}, o, { tools: [].concat(o.tools || [], [UI.help(o.title, HELP[o.title])]) })) : UI.card(o));
+
   window.DeskViews.book = function (ctx) {
     const D = ctx.D, B = D.book, S = B.stats, R = B.risk, V = R.var, L = R.limits, st = ctx.st;
     const want = (location.hash.split('/')[2] || '').split('?')[0];
@@ -102,13 +137,13 @@
         UI.tile({ lab: 'VaR (1일, 95%)', val: F.usd(V.d1_95_usd), note: `NAV의 ${F.n(V.d1_95_pct, 2)}% · 상대 ${F.n(V.rel_95_bp, 1)}bp`, title: `최근 3년(${V.n}영업일) 일별 손익에서 읽은 값` }),
         UI.tile({ lab: '추적오차 (사전)', val: F.n(te, 0), unit: 'bp', note: `한도 ${teLim}bp · 1년 사후 ${F.n(S.te_1y_bp, 0)}bp` }),
         UI.tile({ lab: '위험예산 소진율', val: F.n(useTe * 100, 0), unit: '%', note: `남은 추적오차 ${F.n(teLim - te, 0)}bp`, title: '사전 추적오차 ÷ 추적오차 한도' })));
-      cards.push(UI.card({ span: 'c6', title: '액티브 금리 노출', cap: '만기별 Key Rate DV01, 포트폴리오 − 벤치마크 · 달러 / bp',
+      cards.push(card({ span: 'c6', title: '액티브 금리 노출', cap: '만기별 Key Rate DV01, 포트폴리오 − 벤치마크 · 달러 / bp',
         body: [UI.concl(`${ranked[0][0]} 금리 ${ranked[0][1] > 0 ? '하락' : '상승'}에 가장 크게 걸려 있습니다 (${F.usdS(ranked[0][1])} / bp)`,
           `+는 그 만기 금리가 내릴 때 벤치마크보다 더 법니다. 전체 액티브 DV01은 ${F.usdS(B.dv01 - B.dv01_b)}입니다.`),
           UI.bars({ cats: K.keys, h: 210, sign: true, unit: '', xEvery: 1, tipFmt: (v) => F.usdS(v) + ' / bp', aria: '만기별 액티브 Key Rate DV01', series: [{ name: '액티브 KR01', color: 'var(--s1)', values: krA }] })] }));
-      cards.push(UI.card({ span: 'c6', title: '위험 한도', cap: '현재 · 한도 · 소진율', flush: true, body: [UI.concl(limConcl), limTable(false)] }));
-      if (E) { const t = pnlText('d'); cards.push(UI.card({ span: 'c6', title: '오늘 손익', cap: '어디서 났나', body: UI.concl(t.head, t.detail + '. 자세한 내용은 손익 탭에 있습니다.') })); }
-      cards.push(UI.card({ span: 'c6', title: '지금 포지션', cap: `${F.md(B.decision_date)} 리밸런싱`,
+      cards.push(card({ span: 'c6', title: '위험 한도', cap: '현재 · 한도 · 소진율', flush: true, body: [UI.concl(limConcl), limTable(false)] }));
+      if (E) { const t = pnlText('d'); cards.push(card({ span: 'c6', title: '오늘 손익', cap: '어디서 났나', body: UI.concl(t.head, t.detail + '. 자세한 내용은 손익 탭에 있습니다.') })); }
+      cards.push(card({ span: 'c6', title: '지금 포지션', cap: `${F.md(B.decision_date)} 리밸런싱`,
         body: kv([['규칙 포지션', posTxt(B.position)], ['리밸런싱 이후 손익', F.usdS(unreal)]], 'two') }));
     }
 
@@ -133,13 +168,13 @@
         table.replaceChildren(UI.table(cols, { rows: rows.concat([total]), dense: true, group: (r) => r.g }));
       };
       draw();
-      cards.push(UI.card({ id: 'explain', span: 'c8', title: '손익 분해', cap: '손익은 달러, 나머지는 bp', flush: true,
+      cards.push(card({ id: 'explain', span: 'c8', title: '손익 분해', cap: '손익은 달러, 나머지는 bp', flush: true,
         tools: [seg([['d', '1일'], ['w', '1주'], ['m', '이번 달']], eWin, (k) => { eWin = k; draw(); }),
           seg([['ls', '수준·기울기'], ['key', '만기별']], eMode, (k) => { eMode = k; draw(); }),
           seg([['p', '포트폴리오'], ['a', '벤치마크 대비']], eView, (k) => { eView = k; draw(); })],
         body: [concl, chart, table],
         foot: h('details', null, h('summary', null, '계산 방법'), '전일 종가의 포지션을 그대로 들고 하루를 보냈다고 보고 나눕니다. 캐리는 금리가 그대로일 때 하루치 이자와 가격의 액면 수렴, 롤다운은 커브가 그대로일 때 만기가 하루 짧아지는 몫, 금리 변화는 전일 Key Rate DV01 × 그 만기 금리 변화, 볼록성 등은 나머지입니다. 수준은 모든 만기가 같이 움직인 몫, 기울기는 만기가 길수록 더 움직인 몫이고(만기 키 금리 변화를 log 만기에 직선으로 맞춤), 그 밖의 모양 변화에 곡률이 들어갑니다. 합은 NAV 변화와 같습니다. 여기서 쓰는 KR01은 종목을 만기 금리 하나로 값 매기는 모형 기준이라 포지션 탭의 KR01과 만기별 값이 조금 다릅니다.') }));
-      cards.push(UI.card({ span: 'c4', title: '실현 · 미실현', cap: `올해 · ${F.md(B.decision_date)} 리밸런싱 기준`,
+      cards.push(card({ span: 'c4', title: '실현 · 미실현', cap: `올해 · ${F.md(B.decision_date)} 리밸런싱 기준`,
         body: [kv([['미실현 (리밸런싱 이후)', F.usdS(unreal)], ['실현 (올해, 그 이전)', F.usdS(realized)], ['올해 합계', F.usdS(unreal + realized)]], 'two'),
           h('p', { cls: 'note' }, '모형은 월말마다 보유 종목을 모두 팔고 새 종목을 사므로, 지난 리밸런싱까지의 손익을 실현으로, 그 뒤를 미실현으로 봅니다. 종목별 평가손익은 포지션 탭에 있습니다.')] }));
     }
@@ -148,10 +183,10 @@
     if (tab === 'positions') {
       const pos = BK.filter((p) => ctx.matOk(p.ttm)), all = pos.length === BK.length;
       const settle = BondMath.ymd(BondMath.nextBusinessDay(B.asof));
-      cards.push(UI.card({ span: 'c12', title: '액티브 금리 노출', cap: '만기별 Key Rate DV01 (KR01) · 달러 / bp',
+      cards.push(card({ span: 'c12', title: '액티브 금리 노출', cap: '만기별 Key Rate DV01 (KR01) · 달러 / bp',
         body: UI.bars({ cats: K.keys, h: 200, unit: '', xEvery: 1, tipFmt: (v) => F.usdS(v) + ' / bp', aria: '만기별 KR01: 포트폴리오, 벤치마크, 액티브',
           series: [{ name: '포트폴리오', color: 'var(--s1)', values: krP }, { name: '벤치마크', color: 'var(--s-mute)', values: krB }, { name: '액티브', color: 'var(--s2)', values: krA }] }) }));
-      cards.push(UI.card({ id: 'blotter', span: 'c12', title: '보유 종목', cap: `${B.asof} 평가 · ${posTxt(B.position)} · 줄을 누르면 채권 상세`, flush: true,
+      cards.push(card({ id: 'blotter', span: 'c12', title: '보유 종목', cap: `${B.asof} 평가 · ${posTxt(B.position)} · 줄을 누르면 채권 상세`, flush: true,
         body: UI.table([{ label: '구간', align: 'l', get: (p) => p.label }, { label: '종목', align: 'l', get: (p) => p.maturity, fmt: (_, p) => `모형 국채 ${F.n(p.coupon, 3)}% ${p.maturity}` },
           { label: '액면', get: (p) => p.par, fmt: (v) => F.usd(v) }, { label: '매입 단가', title: '리밸런싱일의 클린가격', get: (p) => p.cost, fmt: (v) => F.n(v, 3) },
           { label: '현재가', get: (p) => p.price, fmt: (v) => F.n(v, 3) }, { label: 'YTM', get: (p) => p.ytm, fmt: (v) => F.n(v, 2) + '%' },
@@ -172,20 +207,20 @@
           [{ label: 'DV01', get: (r) => tot(r.v), fmt: f }]), { rows, dense: true, group: (r) => r.g }));
       };
       drawK();
-      cards.push(UI.card({ id: 'kr01', span: 'c12', title: 'Key Rate DV01 (KR01)', cap: '달러 / bp · 그 만기 금리만 1bp 내릴 때 손익', flush: true,
+      cards.push(card({ id: 'kr01', span: 'c12', title: 'Key Rate DV01 (KR01)', cap: '달러 / bp · 그 만기 금리만 1bp 내릴 때 손익', flush: true,
         tools: [seg([['a', '액티브'], ['p', '포트폴리오'], ['b', '벤치마크']], kMode, (k) => { kMode = k; drawK(); })], body: slot,
         foot: h('details', null, h('summary', null, '계산 방법'), `만기 하나(1·2·3·5·7·10·20·30년)의 금리만 ±1bp 움직여 다시 값을 매긴 차이를 2로 나눈 값입니다. 범프는 그 만기에서 1bp, 옆 만기에서 0인 삼각형입니다. 줄 합계가 그 종목의 DV01(${F.usd(B.dv01)} 합계)과 같도록 비율을 맞췄습니다.`) }));
       // 참고: 금액 기준 자산 배분(도넛)과 벤치마크 대비 듀레이션 기여 차이(%p). 금액 비중은 벤치마크와 같게 두므로 액티브는 듀레이션 쪽에서 본다
       const bcol = (i) => `var(--b${i + 1})`, durB = tot(BK.map((p) => p.c_b));
       const actPp = BK.map((p) => (p.c_p - p.c_b) / durB * 100);
-      cards.push(UI.card({ id: 'alloc', span: 'c6', title: '만기별 자산 배분', cap: '평가금액 기준 · 자금을 어디에 두었나',
+      cards.push(card({ id: 'alloc', span: 'c6', title: '만기별 자산 배분', cap: '평가금액 기준 · 자금을 어디에 두었나',
         body: [UI.donut({ h: 220, aria: '만기 구간별 평가금액 비중', center: [F.usd(B.nav), 'Portfolio 100%'],
           segments: BK.map((p, i) => ({ name: p.label, value: p.mv, color: bcol(i), tipRows: [{ name: '평가금액', value: F.usd(p.mv) }, { name: '벤치마크 비중', value: F.n(p.w_b, 1) + '%' }] })) }),
           UI.table([{ label: '구간', align: 'l', get: (p) => p.label, fmt: (v, p) => [h('i', { cls: 'sw', style: `background:${bcol(BK.indexOf(p))}` }), v] },
             { label: '평가금액', get: (p) => p.mv, fmt: (v) => F.usd(v) }, { label: '비중', get: (p) => p.w_p, fmt: (v) => F.n(v, 1) + '%' }, { label: '벤치마크', get: (p) => p.w_b, fmt: (v) => F.n(v, 1) + '%' }],
             { rows: BK, dense: true })] }));
       const topI = actPp.reduce((b, v, i) => (Math.abs(v) > Math.abs(actPp[b]) ? i : b), 0);
-      cards.push(UI.card({ id: 'active-dur', span: 'c6', title: 'BM 대비 액티브 듀레이션', cap: '구간별 듀레이션 기여 차이 · 벤치마크 듀레이션 대비 %p',
+      cards.push(card({ id: 'active-dur', span: 'c6', title: 'BM 대비 액티브 듀레이션', cap: '구간별 듀레이션 기여 차이 · 벤치마크 듀레이션 대비 %p',
         body: [UI.concl(`듀레이션을 벤치마크보다 ${F.n(Math.abs(tot(actPp)), 1)}% ${tot(actPp) >= 0 ? '길게' : '짧게'} 가져갔고, 가장 크게 늘린 곳은 ${BK[topI].label} (${F.s(actPp[topI], 1)}%p)입니다`,
             '금액 비중은 벤치마크와 같고, 구간 안에서 만기를 옮겨 듀레이션을 바꿉니다.'),
           UI.bars({ cats: BK.map((p) => p.label), h: 210, sign: true, labels: true, labFmt: (v) => F.s(v, 1), unit: '%p', xEvery: 1, tipFmt: (v) => F.s(v, 2), aria: '구간별 액티브 듀레이션 기여 (%p)',
@@ -197,16 +232,16 @@
 
     // ════════ 리스크 ════════
     if (tab === 'risk') {
-      cards.push(UI.card({ id: 'limits', span: 'c12', title: '위험 한도', cap: '현재 수준 · 한도 · 소진율 · 남은 여유', flush: true, body: [UI.concl(limConcl,
+      cards.push(card({ id: 'limits', span: 'c12', title: '위험 한도', cap: '현재 수준 · 한도 · 소진율 · 남은 여유', flush: true, body: [UI.concl(limConcl,
         `추적오차를 ${F.n(teLim - te, 0)}bp 더 쓸 수 있습니다. 지금 포지션(액티브 DV01 ${F.usdS(B.dv01 - B.dv01_b)})의 약 ${F.n(teLim / te, 1)}배까지입니다.`), limTable(true)],
         foot: `한도는 임시 기준입니다. 추적오차 한도는 위험예산 상단, 손실 한도는 연 ${F.bp(L.year_bp)}·월 ${F.bp(L.month_bp)}, 한도의 ${F.n(L.warn * 100, 0)}%를 쓰면 주의입니다. 모형 포트폴리오는 한도를 넘어도 규칙대로 운용하므로 표시만 합니다.` }));
-      cards.push(UI.card({ span: 'c6', title: 'VaR', cap: `최근 3년(${V.n}영업일) 일별 손익 기준`,
+      cards.push(card({ span: 'c6', title: 'VaR', cap: `최근 3년(${V.n}영업일) 일별 손익 기준`,
         body: kv([['1일 95%', F.usd(V.d1_95_usd), `${F.n(V.d1_95_pct, 2)}%`], ['1일 99%', F.usd(V.d1_99_usd), `${F.n(V.d1_99_pct, 2)}%`], ['상대 95%', F.n(V.rel_95_bp, 1), 'bp / 일'],
           ['상대 99%', F.n(V.rel_99_bp, 1), 'bp / 일'], ['연 변동성', F.n(V.vol_ann_pct, 2), '%'], ['최대 일간 손실', F.n(V.worst_day, 2), '%']]) }));
-      cards.push(UI.card({ span: 'c6', title: '추적오차', cap: 'bp / 년',
+      cards.push(card({ span: 'c6', title: '추적오차', cap: 'bp / 년',
         body: kv([['사전', F.n(te, 0), 'bp'], ['사후 1년', F.n(S.te_1y_bp, 0), 'bp'], ['사후 3년', F.n(S.te_3y_bp, 0), 'bp'], ['사후 전체', F.n(S.te_all_bp, 0), 'bp'],
           ['규칙상 최대', F.n(R.te_max_bp, 0), 'bp'], ['목표 범위', `${bud[0]}~${bud[1]}`, 'bp']]) }));
-      cards.push(UI.card({ span: 'c12', title: '손실 한도를 넘은 기록', cap: `${B.start.slice(0, 4)}년 말 이후`,
+      cards.push(card({ span: 'c12', title: '손실 한도를 넘은 기록', cap: `${B.start.slice(0, 4)}년 말 이후`,
         body: kv([['월 한도를 넘은 달', `${L.hit_months.length}번`, `/ ${L.n_months}개월`], ['넘은 달', L.hit_months.map((m) => `${m.month} (${F.bp(m.excess_bp)})`).join(', ') || '없음'],
           ['연 한도를 넘은 해', `${L.hit_years.length}번`, `/ ${L.n_years}년 · 가장 나빴던 해 ${L.worst_year.year} (${F.bp(L.worst_year.excess_bp)})`]]) }));
     }
@@ -257,7 +292,7 @@
             { label: '변화', get: (m) => m[2] - m[1], fmt: (v, m) => m[4](v) }], { rows: M, dense: true }));
       };
       draw();
-      cards.push(UI.card({ id: 'pretrade', span: 'c12', title: '매매 전 위험 점검', cap: '지금 포지션에 매매를 얹으면', flush: true,
+      cards.push(card({ id: 'pretrade', span: 'c12', title: '매매 전 위험 점검', cap: '지금 포지션에 매매를 얹으면', flush: true,
         tools: [seg(Object.entries(STRAT).map(([k, v]) => [k, v.name]), sKey, (k) => { sKey = k; draw(); }), seg([[250, '$250'], [500, '$500'], [1000, '$1,000']], size, (k) => { size = k; draw(); })],
         body: slot,
         foot: h('details', null, h('summary', null, '가정'), `예시 계산이고 리밸런싱 규칙은 바꾸지 않습니다. 각 구간의 모형 국채로 매매합니다. 추적오차와 VaR의 매매 뒤 값은 만기 키 금리의 최근 750영업일 공분산으로 본 변화율을 지금 값에 곱했습니다. 캐리는 금리 ÷ 4, 롤다운은 커브가 그대로일 때 3개월 뒤 금리 차이 × 듀레이션입니다. 거래비용은 매매한 DV01 × 금리 ${COST_BP}bp로 가정했습니다.`) }));
@@ -270,11 +305,11 @@
         { label: '벤치마크', get: (x) => x.b_pct, fmt: (v) => F.s(v, 2) + '%' }, { label: '벤치마크 대비', get: (x) => x.active_bp, fmt: (v) => F.bp(v, 1), heat: (v) => UI.heat(v, 25) },
         { label: '상대 손익', get: (x) => x.active_usd, fmt: (v) => F.usdS(v) }];
       const wc = R.curve.slice().sort((a, b) => a.active_bp - b.active_bp)[0];
-      cards.push(UI.card({ span: 'c12', title: '커브 시나리오', cap: '금리 변화는 bp · 듀레이션과 볼록성 반영', flush: true,
+      cards.push(card({ span: 'c12', title: '커브 시나리오', cap: '금리 변화는 bp · 듀레이션과 볼록성 반영', flush: true,
         body: [UI.concl(`벤치마크 대비 가장 불리한 것은 ${wc.label.split(' (')[0]}입니다 (${F.bp(wc.active_bp, 1)})`, `장기 구간을 벤치마크보다 길게 들고 있어 장기 금리가 더 오르는 쪽에서 뒤집니다.`),
           UI.table(cols({ label: '시나리오', align: 'l', get: (x) => x.label }), { rows: R.curve, dense: true })] }));
-      cards.push(UI.card({ span: 'c12', title: '평행 이동', cap: '모든 만기가 같이 움직이면', flush: true, body: UI.table(cols({ label: '시나리오', align: 'l', get: (x) => x.label }), { rows: R.parallel, dense: true }) }));
-      cards.push(UI.card({ id: 'stress', span: 'c12', title: '스트레스 테스트', cap: '과거 국면의 금리 변화를 지금 포트폴리오에 적용', flush: true,
+      cards.push(card({ span: 'c12', title: '평행 이동', cap: '모든 만기가 같이 움직이면', flush: true, body: UI.table(cols({ label: '시나리오', align: 'l', get: (x) => x.label }), { rows: R.parallel, dense: true }) }));
+      cards.push(card({ id: 'stress', span: 'c12', title: '스트레스 테스트', cap: '과거 국면의 금리 변화를 지금 포트폴리오에 적용', flush: true,
         body: UI.table([{ label: '국면', align: 'l', get: (x) => x.label }, { label: '기간', align: 'l', get: (x) => x.from, fmt: (_, x) => `${x.from} ~ ${x.to}` },
           { label: '2년', get: (x) => x.d2, fmt: (v) => F.bp(v), heat: (v) => UI.heat(v, 150) }, { label: '10년', get: (x) => x.d10, fmt: (v) => F.bp(v), heat: (v) => UI.heat(v, 150) },
           { label: '30년', get: (x) => x.d30, fmt: (v) => F.bp(v), heat: (v) => UI.heat(v, 150) },
@@ -302,7 +337,7 @@
             h('p', { cls: 'note', style: 'padding:0 16px' }, `매매 사유: ${why}`));
         };
         draw();
-        cards.push(UI.card({ id: 'fills', span: 'c12', title: '거래 내역', cap: '종목 단위 · 월말 종가 체결', flush: true,
+        cards.push(card({ id: 'fills', span: 'c12', title: '거래 내역', cap: '종목 단위 · 월말 종가 체결', flush: true,
           tools: [seg(T.map((t, i) => [i, t.date]), ti, (k) => { ti = k; draw(); })], body: slot,
           foot: '모형은 월말마다 보유 여섯 종목을 모두 팔고 그날 par 금리로 발행된 새 종목을 삽니다. 그래서 거래 금액이 실제 운용보다 크게 보입니다. 실제 종목이 아니라 CUSIP이 없고 거래비용은 0입니다.' }));
       }
@@ -315,7 +350,7 @@
       drawRb();
       const more = h('button', { cls: 'mini', type: 'button', 'aria-pressed': 'false' }, `전체 ${rb.length}건`);
       more.addEventListener('click', () => { showAll = !showAll; more.setAttribute('aria-pressed', String(showAll)); drawRb(); });
-      cards.push(UI.card({ id: 'rules', span: 'c12', title: '포지션 변경 기록', cap: `${S.years.toFixed(0)}년 동안 ${S.n_rebal}번 · 규칙이 포지션을 바꾼 날`, flush: true, tools: [more], body: rbSlot }));
+      cards.push(card({ id: 'rules', span: 'c12', title: '포지션 변경 기록', cap: `${S.years.toFixed(0)}년 동안 ${S.n_rebal}번 · 규칙이 포지션을 바꾼 날`, flush: true, tools: [more], body: rbSlot }));
     }
 
     // ════════ 성과 ════════
@@ -327,11 +362,15 @@
         UI.tile({ lab: '최대 낙폭 (MDD)', val: F.n(S.mdd_p, 1), unit: '%', note: `벤치마크 ${F.n(S.mdd_b, 1)}% · 상대 ${F.n(S.mdd_rel_bp, 0)}bp` }),
         UI.tile({ lab: '연 수익률', val: F.n(S.ann_p, 2), unit: '%', note: `벤치마크 ${F.n(S.ann_b, 2)}%` })));
       const i0 = UI.cut(ser.dates, st.period), xd = ser.dates.slice(i0), base = ser.excess_bp[i0];
-      cards.push(UI.card({ id: 'cum', span: 'c7', title: '누적 초과수익', cap: `bp · ${xd[0]}부터`,
-        body: UI.line({ x: xd, series: [{ name: '누적 초과수익', color: 'var(--s1)', values: ser.excess_bp.slice(i0).map((v) => v - base) }], h: 300, zero: true, legend: false, unit: 'bp', tipFmt: (v) => F.s(v, 1), aria: '누적 초과수익' }),
+      const cumP = ser.nav_p.slice(i0).map((v) => (v / ser.nav_p[i0] - 1) * 100), cumB = ser.nav_b.slice(i0).map((v) => (v / ser.nav_b[i0] - 1) * 100);
+      const exNow = ser.excess_bp[ser.excess_bp.length - 1] - base;
+      cards.push(card({ id: 'cum', span: 'c7', title: '포트폴리오 vs 벤치마크', cap: `누적 수익률 (%) · ${xd[0]}부터`,
+        body: [UI.concl(`이 기간 포트폴리오 ${F.s(cumP[cumP.length - 1], 2)}%, 벤치마크 ${F.s(cumB[cumB.length - 1], 2)}%`, `차이(초과수익)는 ${F.bp(exNow, 1)}입니다.`),
+          UI.line({ x: xd, series: [{ name: '내 포트폴리오', color: 'var(--s1)', values: cumP, width: 2 }, { name: '벤치마크', color: 'var(--s-mute)', values: cumB, width: 1.75 }],
+            h: 300, zero: true, unit: '%', tipFmt: (v) => F.s(v, 2) + '%', aria: '포트폴리오와 벤치마크 누적 수익률' })],
         alt: () => UI.seriesTable(xd, [{ name: '포트폴리오 NAV', values: ser.nav_p.slice(i0), fmt: (v) => F.usd(v) }, { name: '벤치마크 NAV', values: ser.nav_b.slice(i0), fmt: (v) => F.usd(v) },
           { name: '누적 초과수익 (bp)', values: ser.excess_bp.slice(i0).map((v) => v - base), fmt: (v) => F.s(v, 1) }], 36) }));
-      cards.push(UI.card({ id: 'factors', span: 'c5', title: '전략별 기여', cap: `${B.start.slice(0, 4)}년 말 이후 · bp`, flush: true,
+      cards.push(card({ id: 'factors', span: 'c5', title: '전략별 기여', cap: `${B.start.slice(0, 4)}년 말 이후 · bp`, flush: true,
         body: UI.table([{ label: '요인', align: 'l', get: (x) => x[0] }, { label: '기여 (bp)', get: (x) => x[1], fmt: (v) => (ok(v) ? F.s(v, 0) : '–'), heat: (v) => UI.heat(v, 50) }, { label: '적중', align: 'l', get: (x) => x[2] }],
           { rows: [['Duration', S.c_dur, hit('dur')], ['Curve Slope', S.c_slope, hit('slope')], ['Curve Curvature', S.c_curv, hit('curv')],
             ['캐리·롤다운', null, '벤치마크와 구간 비중이 같아 나누지 않음'], ['거래비용', 0, '0으로 가정']], dense: true, foot: ['합계', F.s(ex('itd'), 0), ''] }),
@@ -342,7 +381,7 @@
       const monCols = [{ label: '연도', align: 'l', get: (y) => y }];
       for (let k = 1; k <= 12; k++) monCols.push({ label: k + '월', get: (y) => (byY[y][k] ? byY[y][k].ex : null), fmt: (v) => (ok(v) ? F.s(v, 0) : ''), heat: (v) => UI.heat(v, 25) });
       monCols.push({ label: '연간', get: (y) => yr[y].excess_bp, fmt: (v) => F.s(v, 0), heat: (v) => UI.heat(v, 40) }, { label: '포트폴리오', get: (y) => yr[y].ret_p, fmt: (v) => F.s(v, 2) + '%' }, { label: '벤치마크', get: (y) => yr[y].ret_b, fmt: (v) => F.s(v, 2) + '%' });
-      cards.push(UI.card({ id: 'monthly', span: 'c12', title: '월별 · 연도별 초과수익', cap: '벤치마크 대비 bp', flush: true, tools: [UI.scaleKey('뒤짐', '앞섬')],
+      cards.push(card({ id: 'monthly', span: 'c12', title: '월별 · 연도별 초과수익', cap: '벤치마크 대비 bp', flush: true, tools: [UI.scaleKey('뒤짐', '앞섬')],
         body: UI.table(monCols, { rows: Object.keys(byY).sort().reverse(), dense: true }),
         foot: `가장 좋았던 달 ${S.best.month} (${F.s(S.best.excess_bp, 0)}bp), 가장 나빴던 달 ${S.worst.month} (${F.s(S.worst.excess_bp, 0)}bp). 거래비용은 0으로 두었습니다.` }));
     }
