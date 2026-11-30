@@ -16,7 +16,6 @@
     { id: 'xasset', name: '크로스에셋', q: '다른 시장은 뭐라 하나', icon: 'M4 17l5-5 4 4 7-8M15 8h5v5' },
     { id: 'flows', name: '수급·펀딩', q: '누가 사고, 조달비용은', icon: 'M4 7h13l-3-3M20 17H7l3 3' },
     { id: 'rv', name: 'RV·전략', q: '어디에 투자할까', icon: 'M12 3v4M12 17v4M3 12h4M17 12h4M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0' },
-    { id: 'credit', name: '크레딧·소버린', q: '발행자는 안전한가', icon: 'M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6l8-3z' },
     { id: 'book', name: '포트폴리오·리스크', q: '내 포트폴리오는 어떤가', icon: 'M3 8h18v12H3zM9 8V5h6v3M3 13h18' },
   ];
   const PERIODS = [['3M', '3달'], ['1Y', '1년'], ['3Y', '3년'], ['5Y', '5년'], ['ALL', '전체']];
@@ -140,7 +139,7 @@
     const m = MENU.find((x) => x.id === route);
     const notes = [];
     if (st.region === 'KR' && !krOk) notes.push(h('div', { cls: 'banner' }, '한국 자료는 아직 없습니다. 한국은행 ECOS 인증키를 ', h('code', null, '4. desk/.env'), '에 넣고 ', h('code', null, 'pipeline/fetch_korea.py'), '를 돌리면 시장 모니터와 크레딧 화면의 한국 칸이 채워집니다. 지금은 미국 자료를 보여 줍니다.'));
-    else if (st.region === 'KR' && v.usOnly) notes.push(h('div', { cls: 'banner' }, '이 화면은 미국 자료만 있습니다. 한국 자료는 시장 모니터, 매크로·정책의 중앙은행, 크레딧·소버린에 있습니다.'));
+    else if (st.region === 'KR' && v.usOnly) notes.push(h('div', { cls: 'banner' }, '이 화면은 미국 자료만 있습니다. 한국 자료는 시장 모니터, 매크로·정책의 중앙은행에 있습니다.'));
     view.replaceChildren(
       h('div', { cls: 'vhead' + (v.help ? ' has-help' : '') + (v.deskNote ? ' desknote' : '') }, h('p', { cls: 'q' }, m.name + ' · ' + (v.q || m.q)), v.help ? h('div', { cls: 'vhelp' }, v.help) : null, h('h1', null, v.title), v.lead ? h('p', { cls: 'lead', role: 'doc-subtitle' }, v.lead) : null, v.sub ? h('p', { cls: 'sub' }, v.sub) : null,
         v.tabs ? h('div', { cls: 'tabs' }, v.tabs.map(([id, t]) => h('a', { href: '#/' + route + '/' + id, 'aria-current': v.tab === id ? 'page' : null }, t))) : null),
