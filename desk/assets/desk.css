@@ -336,8 +336,8 @@ table.t tr.sel td { background: var(--accent-wash); }
 /* 제목 카드 (화면이 hero를 줄 때): 영문 머리, 이름, 설명, 결론 한 줄, 핵심 숫자 */
 .vhead.hero { margin: 0 0 18px; }
 .vhero { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 26px 28px 24px; margin: 0 0 16px; }
-.vhero .eyebrow { margin: 0; font-size: 13px; letter-spacing: .4px; text-transform: uppercase; color: var(--ink2); }
-.vhero h1 { margin: 12px 0 0; font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -1px; color: var(--ink); max-width: none; }
+.vhero .eyebrow { margin: 0 0 12px; font-size: 13px; letter-spacing: .4px; text-transform: uppercase; color: var(--ink2); }
+.vhero h1 { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -1px; color: var(--ink); max-width: none; }
 .vhero .desc { margin: 12px 0 0; font-size: 15px; color: var(--ink2); }
 .vhero hr { border: 0; border-top: 1px solid var(--line); margin: 22px 0 18px; }
 .vhero .status { margin: 0; font-size: 17px; font-weight: 500; letter-spacing: -.2px; color: var(--ink); }
