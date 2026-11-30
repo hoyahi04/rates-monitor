@@ -1,4 +1,4 @@
-/* 1. 시장 모니터 — 무엇이 움직였나: 커브 모니터, 금리 히트맵, 스프레드 보드, 크로스에셋 요약(자세한 것은 xasset.js), 지표물 */
+/* 1. 금리 동향 (Rates Moves) — 무엇이 움직였나: 커브 모니터, 금리 히트맵, 스프레드 보드, 크로스에셋 요약(자세한 것은 xasset.js), 지표물 */
 (function () {
   'use strict';
   const { h, F, ok } = UI;
@@ -142,7 +142,7 @@
       const dirW = !ok(avg) || Math.abs(avg) < 1.5 ? '금리 보합' : avg < 0 ? '금리 하락 (강세)' : '금리 상승 (약세)';
       const shapeW = !ok(ds) || Math.abs(ds) < 3 ? '커브 모양 유지' : `${avg < 0 ? '불' : '베어'} ${ds > 0 ? '스티프닝' : '플래트닝'}`;
       const sl = (y10h.level - y2.level) * 100;
-      hero = { name: 'Market Monitor', status: [{ text: `이번 주 ${dirW}`, tone: Math.abs(avg) < 1.5 ? '' : 'acc' }, { text: shapeW, tone: '' }],
+      hero = { name: 'Rates Moves', status: [{ text: `이번 주 ${dirW}`, tone: Math.abs(avg) < 1.5 ? '' : 'acc' }, { text: shapeW, tone: '' }],
         kpis: [{ lab: `${kr ? 'KTB' : 'UST'} ${y2.tenor}`, val: F.n(y2.level, 2), unit: '%', note: `1주 ${F.bp(y2.chg.w1)} · 1달 ${F.bp(y2.chg.m1)}` },
           { lab: `${kr ? 'KTB' : 'UST'} 10Y`, val: F.n(y10h.level, 2), unit: '%', note: `1주 ${F.bp(y10h.chg.w1)} · 1달 ${F.bp(y10h.chg.m1)}` },
           { lab: `${y2.tenor.replace('Y', '')}s10s`, val: F.s(sl, 0), unit: 'bp', note: `1주 ${F.bp(ds)} · ${ds > 0 ? '가팔라짐' : ds < 0 ? '평평해짐' : '그대로'}` }] };

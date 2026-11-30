@@ -12,7 +12,7 @@
   const MENU = [
     { id: 'home', name: '홈', q: 'Desk Overview', icon: 'M3 11l9-7 9 7M5 10v10h14V10' },
     { sep: true },
-    { id: 'market', name: '시장 모니터', q: '무엇이 움직였나', icon: 'M3 12h4l3-8 4 16 3-8h4' },
+    { id: 'market', name: '금리 동향', q: '무엇이 움직였나', icon: 'M3 12h4l3-8 4 16 3-8h4' },
     { id: 'macro', name: '매크로·정책', q: '왜 움직였나', icon: 'M3 21h18M5 21V10M19 21V10M9 21V10M15 21V10M2 10l10-6 10 6' },
     { id: 'xasset', name: '크로스에셋', q: '다른 시장은 뭐라 하나', icon: 'M4 17l5-5 4 4 7-8M15 8h5v5' },
     { id: 'flows', name: '수급·펀딩', q: '누가 사고, 조달비용은', icon: 'M4 7h13l-3-3M20 17H7l3 3' },
@@ -140,7 +140,7 @@
     const m = MENU.find((x) => x.id === route);
     const notes = [];
     if (st.region === 'KR' && !krOk) notes.push(h('div', { cls: 'banner' }, '한국 자료는 아직 없습니다. 한국은행 ECOS 인증키를 ', h('code', null, '4. desk/.env'), '에 넣고 ', h('code', null, 'pipeline/fetch_korea.py'), '를 돌리면 시장 모니터와 크레딧 화면의 한국 칸이 채워집니다. 지금은 미국 자료를 보여 줍니다.'));
-    else if (st.region === 'KR' && v.usOnly) notes.push(h('div', { cls: 'banner' }, '이 화면은 미국 자료만 있습니다. 한국 자료는 시장 모니터, 매크로·정책의 중앙은행에 있습니다.'));
+    else if (st.region === 'KR' && v.usOnly) notes.push(h('div', { cls: 'banner' }, '이 화면은 미국 자료만 있습니다. 한국 자료는 금리 동향, 매크로·정책의 중앙은행에 있습니다.'));
     // 제목 머리(hero)를 쓰는 화면은 결론·요약·근거 문장이 화면에서 빠지므로, 따로 설명이 없으면 ? 안에 넣는다
     if (v.hero && !v.help && (v.title || v.lead || v.sub)) v.help = UI.help('이 화면 요약', [['결론', v.title], ['요약', v.lead], ['근거', v.sub]].filter((x) => x[1]));
     view.replaceChildren(
