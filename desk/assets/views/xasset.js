@@ -144,7 +144,7 @@
         { rows: [['듀레이션', dur], ['커브', curve], ['캐리 & 롤다운', carry], ['상대가치', rv]], dense: true }),
       foot: `지금 액티브 듀레이션 ${F.s(act, 2)}년 기준.` });
 
-    // ── 7. 자산별 등락 (시장 모니터에서 옮겨 옴) ──
+    // ── 7. 자산별 등락 (금리 동향에서 옮겨 옴) ──
     const pc = (label, key, max) => ({ label, get: (r) => r[key], fmt: (v, r) => (r.pct ? F.s(v, 2) + '%' : F.s(v, 1)), heat: (v, r) => UI.heat(v, r.pct ? max : max * 3) });
     const table = UI.card({ id: 'table', span: 'c12', title: '자산별 등락', cap: '주식·통화·원자재는 등락률(%), 변동성 지수는 포인트 변화', flush: true,
       tools: [UI.scaleKey('내림', '오름')],
