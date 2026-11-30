@@ -77,7 +77,7 @@
     // ── 3. 해외 수요 ──
     const pk = X.pickup, lastOk = (a) => { for (let i = a.length - 1; i >= 0; i--) if (ok(a[i])) return [a[i], pk.d[i]]; return [null, null]; };
     const [jp, jpD] = lastOk(pk.jp), [de, deD] = lastOk(pk.de);
-    const fx = UI.card({ id: 'fx', span: 'c6', title: '해외 수요', cap: '환헤지 후 미 10년 금리 − 자국 10년 금리 (%p, 월)',
+    const fx = UI.card({ id: 'fx', span: 'c12', title: '해외 수요', cap: '환헤지 후 미 10년 금리 − 자국 10년 금리 (%p, 월)',
       tools: [UI.help('환헤지 후 금리란', [['왜 보나', '일본은 미 국채 최대 해외 보유국이고, 일본·유럽 기관은 환위험을 없애려 환헤지를 하고 삽니다. 헤지 비용은 대략 두 나라 단기금리 차이입니다.'],
         ['계산', '환헤지 후 미 10년 금리 = 미 10년 − (미 3개월 − 자국 3개월). 여기서 자국 10년 금리를 뺀 값(픽업)이 0보다 작으면, 헤지까지 하면 자국 국채보다 덜 벌어 미 국채를 살 이유가 약합니다.'],
         ['채권에 주는 의미', '픽업이 음수로 오래가면 장기물 해외 수요가 줄어 기간 프리미엄을 밀어 올립니다(수급·기간프리미엄 필라). OECD 월별 금리라 1~2달 늦고, 정확한 선물환 비용이 아니라 근사치입니다.']])],
@@ -92,7 +92,7 @@
     // ── 4. 원자재·인플레 ──
     const O = X.oil, G = X.gold;
     const oilTxt = O.shock ? `유가 충격 (${O.wti_m1 > 0 ? '상승 · 국채에 불리' : '하락 · 국채에 유리'})` : '유가 충격 없음';
-    const cmdty = UI.card({ id: 'cmdty', span: 'c6', title: '원자재·인플레', cap: '유가 → 기대인플레, 금 → 실질금리, 구리 → 경기',
+    const cmdty = UI.card({ id: 'cmdty', span: 'c12', title: '원자재·인플레', cap: '유가 → 기대인플레, 금 → 실질금리, 구리 → 경기',
       tools: [UI.help('원자재와 국채', [['유가', T.wti.how], ['금', T.gold.how], ['구리', T.cu.how],
         ['유가 충격 기준', '유가 1달 ±15% 그리고 5년 BEI가 같은 방향으로 ±10bp 이상.']])],
       body: [UI.concl(oilTxt, `유가 1달 ${F.s(O.wti_m1, 1)}%, 5년 BEI 1달 ${F.bp(O.bei5_m1)}`),
@@ -108,7 +108,7 @@
     // ── 5. 변동성 지도 ──
     const V = X.vol, hiV = V.now[0] >= V.p80[0], hiM = V.now[1] >= V.p80[1];
     const quad = hiV && hiM ? '동반 스트레스' : hiV ? '주식만 불안' : hiM ? '채권만 불안' : '평온';
-    const vol = UI.card({ id: 'vol', span: 'c6', title: '변동성 지도', cap: 'VIX × MOVE · 최근 3년 · 선은 각각 3년 80%분위',
+    const vol = UI.card({ id: 'vol', span: 'c12', title: '변동성 지도', cap: 'VIX × MOVE · 최근 3년 · 선은 각각 3년 80%분위',
       tools: [UI.help('변동성 지도 읽는 법', [['네 칸', '평온(둘 다 낮음): 캐리·RV가 잘 되는 환경. 주식만 불안: 보통 국채 강세. 채권만 불안: 금리 경로가 불확실해 듀레이션·캐리 축소. 동반 스트레스: 유동성 경색, 국채도 팔릴 수 있어 신규 RV 중단.'],
         ['VIX', T.vix.how], ['MOVE', T.move.how], ['MOVE 대체값', `MOVE가 끊기면 10년 금리 20일 실현변동성(지금 ${F.n(V.rv20, 0)}bp)으로 대신합니다. 둘의 상관 ${F.n(V.rv_corr, 2)}.`]])],
       body: [UI.concl(`지금은 ‘${quad}’ 칸입니다`, `VIX ${F.n(V.now[0], 1)} (3년 ${F.n(V.pct[0], 0)}%분위) · MOVE ${F.n(V.now[1], 0)} (${F.n(V.pct[1], 0)}%분위, 경계 ${F.n(V.p80[1], 0)})`),
@@ -132,7 +132,7 @@
     const carry = hiM || quad === '동반 스트레스' ? ['bad', '축소', 'MOVE 80%분위 이상'] : ['good', '유지', `MOVE ${F.n(V.now[1], 0)} < 경계 ${F.n(V.p80[1], 0)}`];
     const liq = quad === '동반 스트레스' && ((xa.dxy && xa.dxy.m1 >= 3) || (xa.usdjpy && xa.usdjpy.w1 <= -3));
     const rv = liq ? ['bad', '신규 중단', '동반 스트레스 + 달러·엔 급변'] : ['good', '허용', '유동성 경색 신호 없음'];
-    const strat = UI.card({ id: 'strategy', span: 'c6', title: '전략 연결', cap: '크로스에셋은 방향을 정하지 않고, 하우스 뷰를 확인하고 크기를 조절합니다', flush: true,
+    const strat = UI.card({ id: 'strategy', span: 'c12', title: '전략 연결', cap: '크로스에셋은 방향을 정하지 않고, 하우스 뷰를 확인하고 크기를 조절합니다', flush: true,
       tools: [UI.help('전략 연결 규칙', [
         ['듀레이션', '지금 포트폴리오의 액티브 듀레이션과 비교합니다. 주식-국채가 성장 주도이면서 주가 1달 −5% 이하나 하이일드 1달 +50bp 이상이면 롱 지지. 인플레 주도이면서 주가 −5% 이하면 롱에 반대(충돌 → 크기 절반 검토). 유가·MOVE·금이 불리하면 롱을 늘리지 않습니다.'],
         ['커브', '유가 상승 충격이면 벨리 비중확대 절반. 일본 픽업이 음수이거나 금이 실질금리와 분리되면 재원을 20~30년에서.'],
@@ -171,6 +171,6 @@
       lead: `${X.pairs.length}개 관계 중 ${tally}. 주식-국채 60일 상관 ${sgn(P.sp && P.sp.r60)}, 1년 ${sgn(P.sp && P.sp.r250)}`,
       sub: `상관은 일별 변화 기준이고 ±${X.th}를 넘어야 국면 이름이 붙습니다. 자세한 설명은 카드마다 오른쪽 위 ? 단추에 있습니다. 숫자는 ${X.pairs[0].date} 종가 기준입니다.`,
       tabs: [['board', '국면 보드'], ['detail', '관계 자세히'], ['fx', '해외 수요'], ['cmdty', '원자재·인플레'], ['vol', '변동성'], ['strategy', '전략 연결'], ['table', '자산별 등락']],
-      body: [board, detail, fx, cmdty, vol, strat, table] };
+      pages: { board: [board], detail: [detail], fx: [fx], cmdty: [cmdty], vol: [vol], strategy: [strat], table: [table] } };
   };
 })();

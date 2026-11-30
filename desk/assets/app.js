@@ -17,7 +17,7 @@
     { id: 'xasset', name: '크로스에셋', q: '다른 시장은 뭐라 하나', icon: 'M4 17l5-5 4 4 7-8M15 8h5v5' },
     { id: 'flows', name: '수급·펀딩', q: '누가 사고, 조달비용은', icon: 'M4 7h13l-3-3M20 17H7l3 3' },
     { id: 'rv', name: 'RV·전략', q: '어디에 투자할까', icon: 'M12 3v4M12 17v4M3 12h4M17 12h4M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0' },
-    { id: 'book', name: '운용 리스크', q: '내 포트폴리오는 어떤가', icon: 'M3 8h18v12H3zM9 8V5h6v3M3 13h18' },
+    { id: 'book', name: '운용&리스크', q: '내 포트폴리오는 어떤가', icon: 'M3 8h18v12H3zM9 8V5h6v3M3 13h18' },
   ];
   const PERIODS = [['3M', '3달'], ['1Y', '1년'], ['3Y', '3년'], ['5Y', '5년'], ['ALL', '전체']];
   const krOk = D.kr && D.kr.status === 'ok';
@@ -139,6 +139,12 @@
       document.documentElement.dataset.error = (document.documentElement.dataset.error || '') + route + ';';
       return;
     }
+    // 안쪽 탭이 있는 화면은 고른 탭(주소 #/화면/탭) 하나만 그린다. 탭을 안 고르면 첫 탭
+    if (v.pages && v.tabs) {
+      const want = (parts[1] || '').split('?')[0];
+      v.tab = v.tabs.some(([id]) => id === want) ? want : v.tabs[0][0];
+      v.body = v.pages[v.tab];
+    }
     const m = MENU.find((x) => x.id === route);
     const notes = [];
     if (st.region === 'KR' && !krOk) notes.push(h('div', { cls: 'banner' }, '한국 자료는 아직 없습니다. 한국은행 ECOS 인증키를 ', h('code', null, '4. desk/.env'), '에 넣고 ', h('code', null, 'pipeline/fetch_korea.py'), '를 돌리면 시장 모니터와 크레딧 화면의 한국 칸이 채워집니다. 지금은 미국 자료를 보여 줍니다.'));
@@ -157,7 +163,7 @@
       notes, h('div', { cls: 'grid' }, v.body));
     document.title = m.name + ' · Rates Desk';
     if (keepScroll) window.scrollTo(0, y);
-    else if (parts[1]) requestAnimationFrame(() => { const el = document.getElementById(parts[1]); if (el) el.scrollIntoView(); });
+    else if (parts[1] && !v.tab) requestAnimationFrame(() => { const el = document.getElementById(parts[1]); if (el) el.scrollIntoView(); });
     else window.scrollTo(0, 0);
   }
 
