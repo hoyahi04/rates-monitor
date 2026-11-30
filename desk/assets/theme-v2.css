@@ -159,3 +159,6 @@
 [data-version="2"] .vhead.desknote .lead { margin-top: 10px; font-size: 14px; letter-spacing: 0; color: var(--mute); max-width: none; font-variant-numeric: tabular-nums; }
 [data-version="2"] .vhead.desknote .lead b { color: var(--ink); font-weight: 600; }
 @media (max-width: 720px) { [data-version="2"] .vhead.desknote h1 { font-size: 20px; } }
+
+[data-version="2"] .vhead.hero .vhero h1 { font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -1px; max-width: none; }
+@media (max-width: 720px) { [data-version="2"] .vhead.hero .vhero h1 { font-size: 30px; } }
