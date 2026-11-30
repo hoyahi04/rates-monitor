@@ -175,6 +175,24 @@
       cards.push(UI.card({ id: 'kr01', span: 'c12', title: 'Key Rate DV01 (KR01)', cap: '달러 / bp · 그 만기 금리만 1bp 내릴 때 손익', flush: true,
         tools: [seg([['a', '액티브'], ['p', '포트폴리오'], ['b', '벤치마크']], kMode, (k) => { kMode = k; drawK(); })], body: slot,
         foot: h('details', null, h('summary', null, '계산 방법'), `만기 하나(1·2·3·5·7·10·20·30년)의 금리만 ±1bp 움직여 다시 값을 매긴 차이를 2로 나눈 값입니다. 범프는 그 만기에서 1bp, 옆 만기에서 0인 삼각형입니다. 줄 합계가 그 종목의 DV01(${F.usd(B.dv01)} 합계)과 같도록 비율을 맞췄습니다.`) }));
+      // 참고: 금액 기준 자산 배분(도넛)과 벤치마크 대비 듀레이션 기여 차이(%p). 금액 비중은 벤치마크와 같게 두므로 액티브는 듀레이션 쪽에서 본다
+      const bcol = (i) => `var(--b${i + 1})`, durB = tot(BK.map((p) => p.c_b));
+      const actPp = BK.map((p) => (p.c_p - p.c_b) / durB * 100);
+      cards.push(UI.card({ id: 'alloc', span: 'c6', title: '만기별 자산 배분', cap: '평가금액 기준 · 자금을 어디에 두었나',
+        body: [UI.donut({ h: 220, aria: '만기 구간별 평가금액 비중', center: [F.usd(B.nav), 'Portfolio 100%'],
+          segments: BK.map((p, i) => ({ name: p.label, value: p.mv, color: bcol(i), tipRows: [{ name: '평가금액', value: F.usd(p.mv) }, { name: '벤치마크 비중', value: F.n(p.w_b, 1) + '%' }] })) }),
+          UI.table([{ label: '구간', align: 'l', get: (p) => p.label, fmt: (v, p) => [h('i', { cls: 'sw', style: `background:${bcol(BK.indexOf(p))}` }), v] },
+            { label: '평가금액', get: (p) => p.mv, fmt: (v) => F.usd(v) }, { label: '비중', get: (p) => p.w_p, fmt: (v) => F.n(v, 1) + '%' }, { label: '벤치마크', get: (p) => p.w_b, fmt: (v) => F.n(v, 1) + '%' }],
+            { rows: BK, dense: true })] }));
+      const topI = actPp.reduce((b, v, i) => (Math.abs(v) > Math.abs(actPp[b]) ? i : b), 0);
+      cards.push(UI.card({ id: 'active-dur', span: 'c6', title: 'BM 대비 액티브 듀레이션', cap: '구간별 듀레이션 기여 차이 · 벤치마크 듀레이션 대비 %p',
+        body: [UI.concl(`듀레이션을 벤치마크보다 ${F.n(Math.abs(tot(actPp)), 1)}% ${tot(actPp) >= 0 ? '길게' : '짧게'} 가져갔고, 가장 크게 늘린 곳은 ${BK[topI].label} (${F.s(actPp[topI], 1)}%p)입니다`,
+            '금액 비중은 벤치마크와 같고, 구간 안에서 만기를 옮겨 듀레이션을 바꿉니다.'),
+          UI.bars({ cats: BK.map((p) => p.label), h: 210, sign: true, labels: true, labFmt: (v) => F.s(v, 1), unit: '%p', xEvery: 1, tipFmt: (v) => F.s(v, 2), aria: '구간별 액티브 듀레이션 기여 (%p)',
+            series: [{ name: '액티브 듀레이션 기여', color: 'var(--s1)', values: actPp }] })],
+        alt: () => UI.table([{ label: '구간', align: 'l', get: (p) => p.label }, { label: '포트폴리오 기여 (년)', get: (p) => p.c_p, fmt: (v) => F.n(v, 3) },
+          { label: '벤치마크 기여 (년)', get: (p) => p.c_b, fmt: (v) => F.n(v, 3) }, { label: '차이 (년)', get: (p) => p.c_p - p.c_b, fmt: (v) => F.s(v, 3) },
+          { label: '차이 (%p)', get: (p) => (p.c_p - p.c_b) / durB * 100, fmt: (v) => F.s(v, 2) }], { rows: BK, dense: true }) }));
     }
 
     // ════════ 리스크 ════════
@@ -305,7 +323,6 @@
       const hit = (k) => `${S.hit[k][0]} / ${S.hit[k][1]}개월`;
       cards.push(h('div', { cls: 'tiles c12' },
         UI.tile({ lab: `${B.start.slice(0, 4)}년 말 이후 초과수익`, val: F.s(ex('itd'), 0), unit: 'bp', note: `연 ${F.s(S.excess_ann_bp, 1)}bp` }),
-        UI.tile({ lab: '정보비율', val: F.n(S.ir, 2), note: `사후 추적오차 ${F.n(S.te_all_bp, 0)}bp` }),
         UI.tile({ lab: '적중률', val: F.n(S.months_win / S.months_active * 100, 0), unit: '%', note: `포지션을 든 ${S.months_active}개월 중 ${S.months_win}개월` }),
         UI.tile({ lab: '최대 낙폭 (MDD)', val: F.n(S.mdd_p, 1), unit: '%', note: `벤치마크 ${F.n(S.mdd_b, 1)}% · 상대 ${F.n(S.mdd_rel_bp, 0)}bp` }),
         UI.tile({ lab: '연 수익률', val: F.n(S.ann_p, 2), unit: '%', note: `벤치마크 ${F.n(S.ann_b, 2)}%` })));
