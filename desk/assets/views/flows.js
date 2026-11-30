@@ -62,7 +62,7 @@
         { rows: iss.months.map((_, i) => i).reverse().slice(0, 24), dense: true }) });
     const soma = FL.soma, sc = UI.cut(soma.dates, ctx.st.period), somaX = soma.dates.slice(sc), somaY = soma.total.slice(sc);
     const somaCard = UI.card({ span: 'c6', title: '연준 보유 국채 (SOMA)', cap: '주별 · 십억 달러',
-      tools: [UI.help('연준 보유 국채', [['왜 보나', '연준 보유가 줄면(양적 긴축) 그만큼을 민간이 받아야 해서 수급에는 금리를 올리는 쪽입니다.']])],
+      tools: [ctx.periodSeg(), UI.help('연준 보유 국채', [['왜 보나', '연준 보유가 줄면(양적 긴축) 그만큼을 민간이 받아야 해서 수급에는 금리를 올리는 쪽입니다.']])],
       body: [UI.line({ x: somaX, series: [{ name: '연준 보유 국채', color: 'var(--s1)', values: somaY }], h: 200, legend: false, tipFmt: (v) => F.bn(v), aria: '연준 보유 국채' }),
              h('p', { cls: 'note' }, `${F.bn(soma.total_bn)} · 3개월 ${F.bnS(soma.chg_3m_bn)} · 1년 ${F.bnS(soma.chg_1y_bn)} (${soma.asof})`)],
       alt: () => UI.seriesTable(somaX, [{ name: '연준 보유 국채 (십억 달러)', values: somaY, fmt: (v) => F.n(v, 0) }], 36) });
@@ -106,7 +106,7 @@
         { label: '3년 백분위', get: (r) => r.pct3y, fmt: (v) => F.n(v, 0), heat: (v) => UI.heatPct(v) },
         { label: '기준일', get: (r) => r.date, fmt: (v) => F.md(v) }], { rows: fu.rows, dense: true });
     const fundCard = UI.card({ id: 'funding', span: 'c12', title: '레포·펀딩', cap: `${fu.alarm_days}영업일 평균 SOFR − IORB ${F.s(fu.fund_avg_bp, 1)}bp`,
-      tools: [alarm, UI.help('레포·펀딩 읽는 법', [['차트', 'SOFR(레포 금리)와 EFFR(연방기금 금리)이 IORB(지급준비금 이자율)보다 얼마나 높은지(bp)입니다. 0보다 크게 오르면 지급준비금이 빠듯하다는 신호입니다.'],
+      tools: [ctx.periodSeg(), alarm, UI.help('레포·펀딩 읽는 법', [['차트', 'SOFR(레포 금리)와 EFFR(연방기금 금리)이 IORB(지급준비금 이자율)보다 얼마나 높은지(bp)입니다. 0보다 크게 오르면 지급준비금이 빠듯하다는 신호입니다.'],
         ['경보', `SOFR − IORB의 ${fu.alarm_days}영업일 평균이 +${fu.alarm_bp}bp를 넘으면 켜집니다. 지금 평균은 ${F.s(fu.fund_avg_bp, 1)}bp입니다.`],
         ['표 단위', '금리 변화는 bp, 잔액 변화는 억 달러입니다. 3년 백분위가 80 이상이면 빠듯한 편으로 봅니다.']])],
       body: [h('div', { cls: 'grid' }, h('div', { cls: 'c6' }, sofr.chart), h('div', { cls: 'c6' }, fundTbl))], alt: sofr.alt });

@@ -493,7 +493,7 @@
       inflDetail = detail + '.';
     }
     const inflCard = card({ id: 'infl', span: 'c12', title: '인플레이션 (BEI·실질금리)', cap: '명목 = 실질 + BEI',
-      tools: [help('인플레이션 읽는 법', [
+      tools: [ctx.periodSeg(), help('인플레이션 읽는 법', [
         ['식', '10년 명목금리 = 실질금리(TIPS) + 기대 인플레이션(BEI)입니다.'],
         ['BEI', '명목 국채와 물가연동채(TIPS)의 금리 차이입니다. 시장이 가격한 평균 물가 상승률에 위험 보상이 섞인 값입니다.'],
         ...(inflDetail ? [['결론의 근거', inflDetail]] : [])])],

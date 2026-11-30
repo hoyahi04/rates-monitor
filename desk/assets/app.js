@@ -17,7 +17,7 @@
     { id: 'xasset', name: '크로스에셋', q: '다른 시장은 뭐라 하나', icon: 'M4 17l5-5 4 4 7-8M15 8h5v5' },
     { id: 'flows', name: '수급·펀딩', q: '누가 사고, 조달비용은', icon: 'M4 7h13l-3-3M20 17H7l3 3' },
     { id: 'rv', name: 'RV·전략', q: '어디에 투자할까', icon: 'M12 3v4M12 17v4M3 12h4M17 12h4M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0' },
-    { id: 'book', name: '포트폴리오·리스크', q: '내 포트폴리오는 어떤가', icon: 'M3 8h18v12H3zM9 8V5h6v3M3 13h18' },
+    { id: 'book', name: '운용 리스크', q: '내 포트폴리오는 어떤가', icon: 'M3 8h18v12H3zM9 8V5h6v3M3 13h18' },
   ];
   const PERIODS = [['3M', '3달'], ['1Y', '1년'], ['3Y', '3년'], ['5Y', '5년'], ['ALL', '전체']];
   const krOk = D.kr && D.kr.status === 'ok';
@@ -52,6 +52,15 @@
                alt: () => UI.seriesTable(x, series.map((sr) => ({ name: sr.name, values: sr.values, fmt: o && o.tblFmt })), 36) };
     },
     openBond, openNews,
+    /* 기간 버튼: 기간 필터가 적용되는 카드의 오른쪽 위에 둔다. 누르면 모든 카드의 기간이 같이 바뀐다 */
+    periodSeg() {
+      return h('span', { cls: 'pseg', role: 'group', 'aria-label': '기간' }, PERIODS.map(([v, t]) => {
+        const b = h('button', { cls: 'mini', type: 'button', 'aria-pressed': String(st.period === v) }, t);
+        b.dataset.period = v;
+        b.addEventListener('click', () => setFilter('period', v));
+        return b;
+      }));
+    },
   };
 
   // ───────── 틀 그리기 ─────────
@@ -73,12 +82,6 @@
       el.addEventListener('change', () => { setFilter(key, el.value); });
       return h('label', { cls: 'flt' }, label, el);
     };
-    const seg = h('div', { cls: 'seg', role: 'group', 'aria-label': '기간' }, PERIODS.map(([v, t]) => {
-      const b = h('button', { type: 'button', 'aria-pressed': String(st.period === v) }, t);
-      b.addEventListener('click', () => { setFilter('period', v); });
-      b.dataset.v = v;
-      return b;
-    }));
     const newest = (D.news[0] || {}).ts || '';
     let seen = '';
     try { seen = localStorage.getItem('desk.newsSeen') || ''; } catch (e) { /* 무시 */ }
@@ -96,7 +99,7 @@
       sel('region', '지역', [['US', '미국'], ['KR', krOk ? '한국' : '한국 (키 필요)']]),
       sel('mat', '만기', [['all', '전체'], ['short', '단기 · 2년 이하'], ['mid', '중기 · 3~7년'], ['long', '장기 · 10년 이상']]),
       sel('ccy', '통화', [['USD', 'USD'], ['KRW', 'KRW']]),
-      seg, h('span', { cls: 'grow' }),
+      h('span', { cls: 'grow' }),
       h('span', { cls: 'asof num' }, `${D.meta.asof} 종가`), newsBtn, themeBtn);
     top.querySelector('select[aria-label="통화"]').value = st.region === 'KR' ? 'KRW' : 'USD';
 
@@ -116,7 +119,6 @@
       if (lab === '지역') el.value = st.region;
       if (lab === '통화') el.value = st.region === 'KR' ? 'KRW' : 'USD';
     });
-    document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === st.period)));
     render(true);
   }
 

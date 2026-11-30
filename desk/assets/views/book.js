@@ -1,4 +1,4 @@
-/* 6. 포트폴리오·리스크 — 운용 Book 관리 화면.
+/* 6. 운용 리스크 — 운용 Book 관리 화면.
    안쪽 탭 순서가 곧 업무 순서다: 개요 → 손익 → 포지션 → 리스크 → 매매 검토 → 시나리오 → 거래 내역 → 성과.
    주소는 #/book/<탭>. 한 번에 한 탭의 카드만 그린다. */
 (function () {
@@ -364,7 +364,7 @@
       const i0 = UI.cut(ser.dates, st.period), xd = ser.dates.slice(i0), base = ser.excess_bp[i0];
       const cumP = ser.nav_p.slice(i0).map((v) => (v / ser.nav_p[i0] - 1) * 100), cumB = ser.nav_b.slice(i0).map((v) => (v / ser.nav_b[i0] - 1) * 100);
       const exNow = ser.excess_bp[ser.excess_bp.length - 1] - base;
-      cards.push(card({ id: 'cum', span: 'c7', title: '포트폴리오 vs 벤치마크', cap: `누적 수익률 (%) · ${xd[0]}부터`,
+      cards.push(card({ id: 'cum', span: 'c7', title: '포트폴리오 vs 벤치마크', cap: `누적 수익률 (%) · ${xd[0]}부터`, tools: [ctx.periodSeg()],
         body: [UI.concl(`이 기간 포트폴리오 ${F.s(cumP[cumP.length - 1], 2)}%, 벤치마크 ${F.s(cumB[cumB.length - 1], 2)}%`, `차이(초과수익)는 ${F.bp(exNow, 1)}입니다.`),
           UI.line({ x: xd, series: [{ name: '내 포트폴리오', color: 'var(--s1)', values: cumP, width: 2 }, { name: '벤치마크', color: 'var(--s-mute)', values: cumB, width: 1.75 }],
             h: 300, zero: true, unit: '%', tipFmt: (v) => F.s(v, 2) + '%', aria: '포트폴리오와 벤치마크 누적 수익률' })],

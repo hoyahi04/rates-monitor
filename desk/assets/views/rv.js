@@ -16,8 +16,8 @@
     const tp10 = R.tp.rows.find((r) => r.key === 'tp10');
     const y10 = D.us.heat.find((r) => r.tenor === '10Y');
     const tpCard = UI.card({ id: 'value', span: 'c12', title: '커브 밸류에이션 — 기간 프리미엄', cap: `${R.tp.source} · %`,
-      tools: tp10 && ok(R.tp.rn10) ? [UI.help('기간 프리미엄이란', [['나누는 법', `모형은 10년 금리를 "앞으로 10년 단기금리 평균 예상 ${F.n(R.tp.rn10, 2)}%"와 "기간 프리미엄 ${F.n(tp10.level, 2)}%"로 나눕니다.`],
-        ['읽는 법', '기간 프리미엄이 높을수록 장기채를 드는 보상이 크다는 뜻입니다. 모형 추정치라 수준보다 변화를 보는 편이 안전합니다.'], ['z-score·백분위', '지난 3년 평균에서 얼마나 떨어졌는지, 3년 가운데 어디쯤인지입니다.']])] : null,
+      tools: [ctx.periodSeg()].concat(tp10 && ok(R.tp.rn10) ? [UI.help('기간 프리미엄이란', [['나누는 법', `모형은 10년 금리를 "앞으로 10년 단기금리 평균 예상 ${F.n(R.tp.rn10, 2)}%"와 "기간 프리미엄 ${F.n(tp10.level, 2)}%"로 나눕니다.`],
+        ['읽는 법', '기간 프리미엄이 높을수록 장기채를 드는 보상이 크다는 뜻입니다. 모형 추정치라 수준보다 변화를 보는 편이 안전합니다.'], ['z-score·백분위', '지난 3년 평균에서 얼마나 떨어졌는지, 3년 가운데 어디쯤인지입니다.']])] : []),
       body: h('div', { cls: 'grid' }, h('div', { cls: 'c6' }, tp.chart), h('div', { cls: 'c6' }, UI.table([{ label: '만기', align: 'l', get: (r) => r.label }, { label: '기간 프리미엄', get: (r) => r.level, fmt: (v) => F.n(v, 2) + '%' },
         { label: '1달', get: (r) => r.m1, fmt: (v) => F.bp(v), heat: (v) => UI.heat(v, 25) }, { label: '1년', get: (r) => r.y1, fmt: (v) => F.bp(v), heat: (v) => UI.heat(v, 50) },
         { label: 'z-score (3년)', get: (r) => r.z3y, fmt: (v) => F.s(v, 2), heat: (v) => UI.heat(v, 2.5) },
@@ -210,7 +210,7 @@
     if (alt.name) rulesRows.push({ name: `개선안: ${alt.name}`, cum: alt.excess_cum_bp, ann: alt.excess_ann_bp, te: alt.te_bp, ir: alt.ir, train: alt.train && alt.train.alt, test: alt.test && alt.test.alt });
     const hitRows = [['Duration', rec.duration], ['Curve Slope', rec.slope], ['Curve Curvature', rec.curvature]].map(([name, x]) => ({ name, on: x.on, hits: x.hits, off: x.off, y: x.yardstick_ko }));
     const btCard = UI.card({ id: 'backtest', span: 'c12', title: '백테스터', cap: `벤치마크 대비 누적 초과수익 · bp · ${xd[0]}~`,
-      tools: [UI.help('백테스트 읽는 법', [['무엇', '규칙대로 운용했다면 벤치마크보다 얼마나 더 벌었는지 누적한 값입니다. 거래비용은 0으로 두었습니다.'],
+      tools: [ctx.periodSeg(), UI.help('백테스트 읽는 법', [['무엇', '규칙대로 운용했다면 벤치마크보다 얼마나 더 벌었는지 누적한 값입니다. 거래비용은 0으로 두었습니다.'],
         ['t값', 't값이 2에 못 미치면 우연과 구분되지 않습니다. 두 규칙 모두 아직 그 수준입니다.'],
         ['개선안', '개선안은 결과를 본 뒤에 고른 규칙이라 표본 외 숫자도 온전한 검증이 아닙니다. ' + (alt.rule || '')],
         ['적중', '전략별 방향 적중은 다음 달 금리가 포지션 방향으로 움직였는지입니다.']])],

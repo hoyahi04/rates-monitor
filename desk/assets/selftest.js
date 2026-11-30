@@ -41,8 +41,7 @@
     for (const [lab, vals] of [['만기', ['short', 'mid', 'long', 'all']], ['자산군', ['govt', 'credit', 'all']], ['지역', ['KR', 'US']]]) {
       for (const v of vals) step(`필터 ${lab}=${v}`, () => { setTop(lab, v); if (document.querySelector('#view .empty b') && /그리지 못했습니다/.test(document.querySelector('#view .empty b').textContent)) throw new Error('화면 오류'); });
     }
-    document.querySelectorAll('.seg button[data-v]').forEach((b) => step('기간 ' + b.dataset.v, () => b.click()));
-    step('기간 되돌리기', () => document.querySelector('.seg button[data-v="1Y"]').click());
+    ['3M', '1Y', '3Y', '5Y', 'ALL', '1Y'].forEach((v) => step('기간 ' + v, () => { const b = document.querySelector(`#view [data-period="${v}"]`); if (b) b.click(); }));
     setTimeout(() => {
       poke('필터 뒤');
       step('뉴스', () => { window.DeskApp.ctx.openNews(); document.querySelectorAll('#drawer .seg button').forEach((b) => b.click()); document.querySelector('#drawer header .btn').click(); });

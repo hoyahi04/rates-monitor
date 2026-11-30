@@ -101,7 +101,7 @@
       { rows: srows, dense: true, group: (r) => r.group, onRow: (r) => { selKey = r.key; drawSel(); }, rowCls: (r) => '' });
     drawSel();
     const spreadCard = UI.card({ id: 'spreads', span: 'c12', title: '스프레드 보드', cap: '변화는 모두 bp · 자산군 필터가 적용됩니다',
-      tools: [UI.scaleKey('좁아짐·내림', '벌어짐·오름')],
+      tools: [ctx.periodSeg(), UI.scaleKey('좁아짐·내림', '벌어짐·오름')],
       body: srows.length ? [spreadTable(), h('div', { style: 'height:14px' }), chartSlot] : UI.empty('이 조건에 맞는 스프레드가 없습니다', '자산군이나 지역 필터를 바꿔 보세요.'),
       foot: '신용 스프레드(ICE BofA 지수)는 FRED가 최근 3년치만 제공합니다. 기준일이 금리보다 하루 늦을 수 있습니다.' });
 
