@@ -15,16 +15,17 @@
       { h: 230, unit: '%', zero: true, tipFmt: (v) => F.n(v, 2), aria: '만기별 기간 프리미엄' });
     const tp10 = R.tp.rows.find((r) => r.key === 'tp10');
     const y10 = D.us.heat.find((r) => r.tenor === '10Y');
-    const tpCard = UI.card({ id: 'value', span: 'c6', title: '커브 밸류에이션 — 기간 프리미엄', cap: `${R.tp.source} · %`,
-      body: [tp.chart, UI.table([{ label: '만기', align: 'l', get: (r) => r.label }, { label: '기간 프리미엄', get: (r) => r.level, fmt: (v) => F.n(v, 2) + '%' },
+    const tpCard = UI.card({ id: 'value', span: 'c12', title: '커브 밸류에이션 — 기간 프리미엄', cap: `${R.tp.source} · %`,
+      tools: tp10 && ok(R.tp.rn10) ? [UI.help('기간 프리미엄이란', [['나누는 법', `모형은 10년 금리를 "앞으로 10년 단기금리 평균 예상 ${F.n(R.tp.rn10, 2)}%"와 "기간 프리미엄 ${F.n(tp10.level, 2)}%"로 나눕니다.`],
+        ['읽는 법', '기간 프리미엄이 높을수록 장기채를 드는 보상이 크다는 뜻입니다. 모형 추정치라 수준보다 변화를 보는 편이 안전합니다.'], ['z-score·백분위', '지난 3년 평균에서 얼마나 떨어졌는지, 3년 가운데 어디쯤인지입니다.']])] : null,
+      body: h('div', { cls: 'grid' }, h('div', { cls: 'c6' }, tp.chart), h('div', { cls: 'c6' }, UI.table([{ label: '만기', align: 'l', get: (r) => r.label }, { label: '기간 프리미엄', get: (r) => r.level, fmt: (v) => F.n(v, 2) + '%' },
         { label: '1달', get: (r) => r.m1, fmt: (v) => F.bp(v), heat: (v) => UI.heat(v, 25) }, { label: '1년', get: (r) => r.y1, fmt: (v) => F.bp(v), heat: (v) => UI.heat(v, 50) },
         { label: 'z-score (3년)', get: (r) => r.z3y, fmt: (v) => F.s(v, 2), heat: (v) => UI.heat(v, 2.5) },
-        { label: '3년 백분위', get: (r) => r.pct3y, fmt: (v) => F.n(v, 0), heat: (v) => UI.heatPct(v) }], { rows: R.tp.rows, dense: true })],
-      alt: tp.alt,
-      foot: tp10 && ok(R.tp.rn10) ? `모형은 10년 금리를 "앞으로 10년 단기금리 평균 예상 ${F.n(R.tp.rn10, 2)}%"와 "기간 프리미엄 ${F.n(tp10.level, 2)}%"로 나눕니다. 기간 프리미엄이 높을수록 장기채를 드는 보상이 크다는 뜻이지만, 모형 추정치라 수준보다 변화를 보는 편이 안전합니다.` : null });
+        { label: '3년 백분위', get: (r) => r.pct3y, fmt: (v) => F.n(v, 0), heat: (v) => UI.heatPct(v) }], { rows: R.tp.rows, dense: true }))),
+      alt: tp.alt });
 
     // ── 종목 상대가치 ──
-    let rvCard, listCard = null;
+    let rvCard;
     const arg = (b) => window.DeskBondArg(B, b);
     if (B.status === 'ok') {
       const list = B.list.filter((b) => ctx.matOk(b.ttm));
@@ -36,12 +37,6 @@
       const mini = (rows, label) => UI.table([{ label, align: 'l', get: (b) => b.maturity, fmt: (_, b) => `${F.n(b.coupon, 3)}% ${b.maturity}` },
         { label: 'YTM', get: (b) => b.ytm, fmt: (v) => F.n(v, 3) }, { label: '커브 대비', get: (b) => b.fit_bp, fmt: (v) => F.s(v, 1), heat: (v) => UI.heat(v, 8) }],
         { rows, dense: true, onRow: (b) => ctx.openBond(arg(b)) });
-      rvCard = UI.card({ id: 'bonds', span: 'c6', title: '종목 상대가치', cap: `적합 커브 대비 금리차 (저평가·고평가) · 재무부 종가 ${B.price_date} · ${list.length}종목`,
-        body: [UI.legend([{ name: '지표물', color: 'var(--s2)' }, { name: '2010년 이후 발행', color: 'var(--s1)' }, { name: '2010년 이전 발행', color: 'var(--s-mute)' }, { name: '적합 커브', color: 'var(--ink2)' }]),
-               UI.scatter({ points: pts, curve: B.fit.curve, h: 250, xLabel: '잔존만기 (년)', yFmt: (v) => F.n(v, 2), xFmt: (v) => F.n(v, 0), onClick: (p) => ctx.openBond(arg(p.data)), aria: '잔존만기와 만기수익률' }),
-               h('div', { cls: 'grid', style: 'margin-top:10px' }, h('div', { cls: 'c6' }, mini(ranked.slice(0, 5), '저평가 종목 (금리가 높음)')), h('div', { cls: 'c6' }, mini(ranked.slice(-5).reverse(), '고평가 종목 (금리가 낮음)')))],
-        foot: `적합 커브는 ${B.fit.method}입니다. 점이나 줄을 누르면 채권 상세가 열립니다. 재무부 종가는 정부 계정용 공시 가격이라 시장 호가와 다를 수 있고, 쿠폰 차이에서 오는 금리 차이는 걸러내지 않았습니다.` });
-
       const all = B.list.filter((b) => ctx.matOk(b.ttm));
       const tbl = UI.table([{ label: '만기일', align: 'l', get: (b) => b.maturity }, { label: '쿠폰', get: (b) => b.coupon, fmt: (v) => F.n(v, 3) + '%' },
         { label: 'CUSIP', align: 'l', get: (b) => b.cusip, fmt: (v, b) => [v, b.otr ? [' ', h('span', { cls: 'pill acc' }, b.otr.replace('Y', '년'))] : null] },
@@ -53,10 +48,20 @@
         { rows: all, dense: true, sortable: true, onRow: (b) => ctx.openBond(arg(b)) });
       tbl.style.maxHeight = '420px';
       tbl.style.overflowY = 'auto';
-      listCard = UI.card({ id: 'list', span: 'c12', title: '종목 표', cap: `미국 이표 국채 ${all.length}종목 · 머리글을 누르면 정렬 · 줄을 누르면 채권 상세`, flush: true, body: tbl,
-        foot: 'DV01은 액면 100만 달러당 달러, 캐리와 롤다운은 3개월 동안의 가격 기준 bp입니다.' });
+      const fullBtn = h('button', { cls: 'mini', type: 'button', 'aria-pressed': 'false', title: '전체 종목 표를 펼칩니다' }, '전체 종목');
+      const fullSlot = h('div', { hidden: true, style: 'margin-top:12px' }, tbl);
+      fullBtn.addEventListener('click', () => { fullSlot.hidden = !fullSlot.hidden; fullBtn.setAttribute('aria-pressed', String(!fullSlot.hidden)); });
+      rvCard = UI.card({ id: 'bonds', span: 'c12', title: '종목 상대가치', cap: `${B.price_date} 종가 · ${list.length}종목`,
+        tools: [UI.help('종목 상대가치 읽는 법', [['커브 대비', `적합 커브(${B.fit.method})보다 금리가 얼마나 높은지(bp)입니다. +면 저평가(싸다), −면 고평가(비싸다)입니다.`],
+          ['누르면', '점이나 줄을 누르면 채권 상세가 열립니다. "전체 종목" 단추를 누르면 모든 종목 표가 펼쳐지고, 머리글을 누르면 정렬됩니다.'],
+          ['표 단위', 'DV01은 액면 100만 달러당 달러, 캐리와 롤다운은 3개월 동안의 가격 기준 bp입니다.'],
+          ['주의', '재무부 종가는 정부 계정용 공시 가격이라 시장 호가와 다를 수 있고, 쿠폰 차이에서 오는 금리 차이는 걸러내지 않았습니다.']]), fullBtn],
+        body: [UI.legend([{ name: '지표물', color: 'var(--s2)' }, { name: '2010년 이후 발행', color: 'var(--s1)' }, { name: '2010년 이전 발행', color: 'var(--s-mute)' }, { name: '적합 커브', color: 'var(--ink2)' }]),
+               UI.scatter({ points: pts, curve: B.fit.curve, h: 250, xLabel: '잔존만기 (년)', yFmt: (v) => F.n(v, 2), xFmt: (v) => F.n(v, 0), onClick: (p) => ctx.openBond(arg(p.data)), aria: '잔존만기와 만기수익률' }),
+               h('div', { cls: 'grid', style: 'margin-top:10px' }, h('div', { cls: 'c6' }, mini(ranked.slice(0, 5), '저평가 종목')), h('div', { cls: 'c6' }, mini(ranked.slice(-5).reverse(), '고평가 종목'))),
+               fullSlot] });
     } else {
-      rvCard = UI.card({ id: 'bonds', span: 'c6', title: '종목 상대가치', body: UI.empty('종목 종가를 받지 못했습니다', '재무부 FedInvest에서 종가를 받지 못해 종목별 비교를 만들지 못했습니다.') });
+      rvCard = UI.card({ id: 'bonds', span: 'c12', title: '종목 상대가치', body: UI.empty('종목 종가를 받지 못했습니다', '재무부 FedInvest에서 종가를 받지 못해 종목별 비교를 만들지 못했습니다.') });
     }
 
     // ── 전략 스크리너 ──
@@ -70,20 +75,25 @@
       { label: '3년 범위 안 위치', align: 'c', sort: false, get: (t) => t.pct3y, fmt: (_, t) => UI.range(t.lo3y, t.hi3y, t.level, `3년 범위 ${F.n(t.lo3y, 0)} ~ ${F.n(t.hi3y, 0)}bp`) },
       { label: '3개월 캐리+롤다운', title: '금리가 그대로일 때 3개월 동안 벌거나 잃는 크기를 스프레드 bp로 나타낸 값', get: (t) => t.cr3m, fmt: (v) => F.s(v, 1) + 'bp', heat: (v) => UI.heat(v, 10) },
       { label: '1년 추이', align: 'c', sort: false, get: (t) => t.key, fmt: (_, t) => UI.spark(t.spark) }];
-    const scrCard = UI.card({ id: 'screener', span: 'c12', title: '전략 스크리너', cap: `금리가 지금 그대로라면 ${S.horizon} 동안 · 조달 금리 SOFR ${F.n(S.repo, 2)}%`,
+    const scrCard = UI.card({ id: 'screener', span: 'c12', title: '전략 스크리너', cap: `${S.horizon} · SOFR ${F.n(S.repo, 2)}%`,
+      tools: [UI.help('전략 스크리너 읽는 법', [['가정', `금리가 지금 그대로일 때 ${S.horizon} 동안의 손익입니다. 조달 금리는 SOFR ${F.n(S.repo, 2)}%, 재무부 par 커브로 계산한 근사입니다.`],
+        ['매수', '캐리 = (금리 − SOFR) × 3개월, 롤다운 = 만기가 3개월 짧아지며 커브를 따라 내려올 때의 가격 효과입니다. 손익분기는 금리가 이만큼 올라도 3개월 손익이 0이라는 뜻입니다.'],
+        ['커브', 'DV01 중립 스티프너(단기 매수 · 장기 매도) 기준입니다.'],
+        ['버터플라이', '수준은 2 × 벨리 − 두 윙이고 벨리 매수, 윙은 DV01 절반씩 기준입니다. z-score가 높으면 벨리가 윙보다 싸다(금리가 높다)는 뜻입니다.'],
+        ['캐리+롤다운', '+면 그 포지션을 들고만 있어도 버는 쪽입니다.'], ['주의', '지난 값이 싸 보인다고 해서 되돌아온다는 보장은 없습니다.']])],
       body: [
-        h('p', { cls: 'note', style: 'margin:0 0 4px;color:var(--ink);font-weight:600' }, '매수 (캐리·롤다운)'),
+        h('p', { cls: 'note', style: 'margin:0 0 4px;color:var(--ink);font-weight:600' }, '매수'),
         UI.table([{ label: '전략', align: 'l', get: (o) => o.years, fmt: (_, o) => o.tenor.replace('Y', '년') + ' 매수' }, { label: '금리', get: (o) => o.yield, fmt: (v) => F.n(v, 2) + '%' },
           { label: '1달', get: (o) => o.m1, fmt: (v) => F.s(v), heat: (v) => UI.heat(v, 30) }, { label: 'z-score (3년)', get: (o) => o.z3y, fmt: (v) => F.s(v, 2), heat: (v) => UI.heat(v, 2.5) },
           { label: '캐리', title: '(금리 − SOFR) × 3개월', get: (o) => o.carry, fmt: (v) => F.s(v, 1) }, { label: '롤다운', title: '3개월 짧아진 만기의 금리로 내려올 때의 가격 효과', get: (o) => o.roll, fmt: (v) => F.s(v, 1) },
           { label: '합계 (가격 bp)', get: (o) => o.total, fmt: (v) => F.s(v, 1), heat: (v) => UI.heat(v, 50) },
           { label: '손익분기 (금리 bp)', title: '금리가 이만큼 올라도 3개월 손익이 0', get: (o) => o.be, fmt: (v) => F.s(v, 1), heat: (v) => UI.heat(v, 12) }],
           { rows: out, dense: true, sortable: true }),
-        h('p', { cls: 'note', style: 'margin:16px 0 4px;color:var(--ink);font-weight:600' }, '커브 (DV01 중립 스티프너 기준)'),
+        h('p', { cls: 'note', style: 'margin:16px 0 4px;color:var(--ink);font-weight:600' }, '커브'),
         UI.table(spreadCols('스프레드'), { rows: S.curves.filter(legOk), dense: true, sortable: true }),
-        h('p', { cls: 'note', style: 'margin:16px 0 4px;color:var(--ink);font-weight:600' }, '버터플라이 (벨리 매수 기준, 윙은 DV01 절반씩)'),
+        h('p', { cls: 'note', style: 'margin:16px 0 4px;color:var(--ink);font-weight:600' }, '버터플라이'),
         UI.table(spreadCols('버터플라이'), { rows: S.flies.filter(legOk), dense: true, sortable: true })],
-      foot: '재무부 par 커브로 계산한 근사입니다. 버터플라이 수준은 2 × 벨리 − 두 윙이고, z-score가 높으면 벨리가 윙보다 싸다(금리가 높다)는 뜻입니다. 캐리+롤다운이 +면 그 포지션을 들고만 있어도 버는 쪽입니다. 지난 값이 싸 보인다고 해서 되돌아온다는 보장은 없습니다.' });
+    });
 
     // ── Trade Builder ──
     const settle = B.status === 'ok' ? B.settle : BM.ymd(BM.nextBusinessDay(D.meta.asof));
@@ -171,7 +181,6 @@
             { label: 'DV01', get: (r0) => r0.dv01, fmt: (v) => F.usdS(v) }, { label: '3개월 캐리+롤다운', get: (r0) => r0.cr, fmt: (v) => F.usdS(v) }],
             { rows, dense: true, onRow: (r0) => ctx.openBond({ title: r0.x.label, sub: 'Trade Builder에서 고른 종목', coupon: r0.x.coupon, maturity: r0.x.maturity, settle, price: r0.x.price, source: B.status === 'ok' ? `가격은 미 재무부 FedInvest ${B.price_date} 종가입니다.` : 'par 금리로 만든 모형 종목입니다.' }),
               foot: ['합계', '', '', F.usdS(cash), F.usdS(net), F.usdS(sum('cr'))] }),
-          h('p', { cls: 'note' }, '액면은 1,000달러 단위로 맞췄습니다. 평가금액 +는 매수, −는 매도 금액입니다. 합계 DV01이 0에 가까우면 금리가 나란히 움직일 때 손익이 거의 없습니다.'),
           h('p', { cls: 'note', style: 'margin-top:12px;color:var(--ink);font-weight:600' }, '금리가 이렇게 움직이면'),
           UI.table([{ label: '시나리오', align: 'l', get: (x) => x[0] }, { label: '손익 (달러)', get: (x) => reprice(x[1]), fmt: (v) => F.usdS(v), heat: (v) => UI.heat(v, tb.size * 12) }], { rows: scen, dense: true })),
         h('div', { cls: 'c5' },
@@ -180,12 +189,14 @@
             { label: '거래', get: (p) => (add[p.id] ? add[p.id].dv01 : null), fmt: (v) => (ok(v) ? F.s(v, 0) : '') , heat: (v) => UI.heat(v, tb.size) },
             { label: '편입 후 BM 대비', get: (p) => p.dv01 + (add[p.id] ? add[p.id].dv01 : 0) - p.dv01_b, fmt: (v) => F.s(v, 0), heat: (v) => UI.heat(v, 600) }],
             { rows: book.positions, dense: true, foot: ['합계', F.n(book.dv01, 0), F.n(book.dv01_b, 0), F.s(net, 0), F.s(book.dv01 + net - book.dv01_b, 0)] }),
-          h('p', { cls: 'note' }, `액티브 듀레이션: 지금 ${F.s(before, 2)}년 → 편입 후 ${F.s(after, 2)}년. DV01은 금리 1bp에 대한 달러 손익입니다.`), checks,
-          h('p', { cls: 'note' }, '계산만 하고 저장하지 않습니다. 포트폴리오는 매달 말 판정 규칙대로만 움직입니다.'))));
+          h('p', { cls: 'note' }, `액티브 듀레이션 ${F.s(before, 2)}년 → ${F.s(after, 2)}년`), checks)));
     }
     drawTb();
-    const tbCard = UI.card({ id: 'builder', span: 'c12', title: 'Trade Builder', cap: `DV01 기준 물량 계산 · 지표물 · 결제일 ${settle}`,
-      body: [h('div', { cls: 'form' }, h('label', null, '전략', typeSel), legA, legB, legC, h('label', null, '리스크 규모: DV01 (달러 / bp)', sizeIn)), h('div', { style: 'height:14px' }), tbOut] });
+    const tbCard = UI.card({ id: 'builder', span: 'c12', title: 'Trade Builder', cap: `지표물 · 결제일 ${settle}`,
+      tools: [UI.help('Trade Builder 쓰는 법', [['물량', '고른 DV01(금리 1bp당 달러 손익)에 맞춰 레그별 액면을 계산하고 1,000달러 단위로 맞춥니다. 평가금액 +는 매수, −는 매도 금액입니다.'],
+        ['합계 DV01', '0에 가까우면 금리가 나란히 움직일 때 손익이 거의 없습니다.'], ['포트폴리오에 편입하면', '구간별 DV01이 벤치마크 대비 어떻게 바뀌는지와 액티브 듀레이션 변화를 보여 줍니다. 공매도·레버리지 금지 규칙에 걸리면 경고가 뜹니다.'],
+        ['저장', '계산만 하고 저장하지 않습니다. 포트폴리오는 매달 말 판정 규칙대로만 움직입니다.']])],
+      body: [h('div', { cls: 'form' }, h('label', null, '전략', typeSel), legA, legB, legC, h('label', null, 'DV01 (달러/bp)', sizeIn)), h('div', { style: 'height:14px' }), tbOut] });
 
     // ── 백테스터 ──
     const ser = book.series, i0 = UI.cut(ser.dates, ctx.st.period), xd = ser.dates.slice(i0);
@@ -198,19 +209,22 @@
     const rulesRows = [{ name: '지금 규칙', cum: st.excess_cum_bp, ann: st.excess_ann_bp, te: st.te_all_bp, ir: st.ir, train: alt.train && alt.train.cur, test: alt.test && alt.test.cur }];
     if (alt.name) rulesRows.push({ name: `개선안: ${alt.name}`, cum: alt.excess_cum_bp, ann: alt.excess_ann_bp, te: alt.te_bp, ir: alt.ir, train: alt.train && alt.train.alt, test: alt.test && alt.test.alt });
     const hitRows = [['Duration', rec.duration], ['Curve Slope', rec.slope], ['Curve Curvature', rec.curvature]].map(([name, x]) => ({ name, on: x.on, hits: x.hits, off: x.off, y: x.yardstick_ko }));
-    const btCard = UI.card({ id: 'backtest', span: 'c12', title: '백테스터', cap: `규칙대로 운용했다면 · 벤치마크 대비 누적 초과수익 (bp) · ${xd[0]}부터`,
+    const btCard = UI.card({ id: 'backtest', span: 'c12', title: '백테스터', cap: `벤치마크 대비 누적 초과수익 · bp · ${xd[0]}~`,
+      tools: [UI.help('백테스트 읽는 법', [['무엇', '규칙대로 운용했다면 벤치마크보다 얼마나 더 벌었는지 누적한 값입니다. 거래비용은 0으로 두었습니다.'],
+        ['t값', 't값이 2에 못 미치면 우연과 구분되지 않습니다. 두 규칙 모두 아직 그 수준입니다.'],
+        ['개선안', '개선안은 결과를 본 뒤에 고른 규칙이라 표본 외 숫자도 온전한 검증이 아닙니다. ' + (alt.rule || '')],
+        ['적중', '전략별 방향 적중은 다음 달 금리가 포지션 방향으로 움직였는지입니다.']])],
       body: [UI.line({ x: xd, series: btSeries, h: 240, zero: true, unit: 'bp', tipFmt: (v) => F.s(v, 1), aria: '규칙별 누적 초과수익' }),
         UI.table([{ label: '규칙', align: 'l', get: (x) => x.name }, { label: '누적 (2015~)', get: (x) => x.cum, fmt: (v) => F.bp(v, 0), heat: (v) => UI.heat(v, 100) },
           { label: '연율', get: (x) => x.ann, fmt: (v) => F.bp(v, 1) }, { label: '추적오차', get: (x) => x.te, fmt: (v) => F.n(v, 0) + 'bp' }, { label: '정보비율', get: (x) => x.ir, fmt: (v) => F.n(v, 2) },
           { label: `표본 내 (${R.backtest.split.start.slice(0, 4)}~${Number(R.backtest.split.test_start.slice(0, 4)) - 1})`, align: 'l', get: (x) => x.train, fmt: seg, sort: false },
           { label: `표본 외 (${R.backtest.split.test_start.slice(0, 4)}~)`, align: 'l', get: (x) => x.test, fmt: seg, sort: false }], { rows: rulesRows, dense: true }),
-        h('p', { cls: 'note', style: 'margin:14px 0 4px;color:var(--ink);font-weight:600' }, '전략별 방향 적중 (다음 달 금리가 포지션 방향으로 움직였나)'),
+        h('p', { cls: 'note', style: 'margin:14px 0 4px;color:var(--ink);font-weight:600' }, '전략별 방향 적중'),
         UI.table([{ label: '전략', align: 'l', get: (x) => x.name }, { label: '재는 잣대', align: 'l', get: (x) => x.y }, { label: '포지션을 든 달', get: (x) => x.on },
           { label: '맞힌 달', get: (x) => x.hits }, { label: '적중률', get: (x) => (x.on ? x.hits / x.on * 100 : null), fmt: (v, x) => (x.on >= 20 ? F.n(v, 0) + '%' : '표본 부족') },
           { label: '포지션 없던 달', get: (x) => x.off }], { rows: hitRows, dense: true })],
       alt: () => UI.seriesTable(xd, btSeries.map((s0) => ({ name: s0.name, values: s0.values, fmt: (v) => F.s(v, 1) })), 36),
-      foot: [`t값이 2에 못 미치면 우연과 구분되지 않습니다. 두 규칙 모두 아직 그 수준입니다. 개선안은 결과를 본 뒤에 고른 규칙이라 표본 외 숫자도 온전한 검증이 아닙니다. 거래비용은 0으로 두었습니다. ${alt.rule || ''} `,
-        h('a', { href: '../pipeline/model/combined.html' }, '2페이지 버전에서 자세히 보기')] });
+      foot: h('a', { href: '../pipeline/model/combined.html' }, '2페이지 버전에서 자세히 보기') });
 
     // 사실 요약 (두 번째 소제목)
     const bestCarry = out.slice().sort((a, b) => b.be - a.be)[0];
@@ -236,8 +250,9 @@
       title = `${what}. 평균으로 되돌아오는 쪽에 걸면 ${wait}`;
     }
     return { title, lead, usOnly: true,
-      sub: `근거: 커브 스프레드 6개와 버터플라이 6개 가운데 3년 z-score가 평균에서 가장 먼 것을 골랐습니다 (1 미만이면 눈에 띄는 자리가 없다고 봄). 싸 보인다고 되돌아온다는 보장은 없습니다. 10년 금리 ${y10 ? F.n(y10.level, 2) : '–'}% 가운데 기간 프리미엄은 ${tp10 ? F.n(tp10.level, 2) : '–'}%입니다.`,
-      tabs: [['value', '커브 밸류에이션'], ['bonds', '종목 상대가치'], ['screener', '전략 스크리너'], ['builder', 'Trade Builder'], ['backtest', '백테스터'], ['list', '종목 표']],
-      body: [tpCard, rvCard, scrCard, tbCard, btCard, listCard] };
+      help: UI.help('이 결론의 근거', [['고르는 법', '커브 스프레드 6개와 버터플라이 6개 가운데 3년 z-score가 평균에서 가장 먼 것을 골랐습니다. 1 미만이면 눈에 띄는 자리가 없다고 봅니다.'], ['주의', '싸 보인다고 되돌아온다는 보장은 없습니다.'],
+        ['기간 프리미엄', `10년 금리 ${y10 ? F.n(y10.level, 2) : '–'}% 가운데 기간 프리미엄은 ${tp10 ? F.n(tp10.level, 2) : '–'}%입니다.`]]),
+      tabs: [['value', '커브 밸류에이션'], ['bonds', '종목 상대가치'], ['screener', '전략 스크리너'], ['builder', 'Trade Builder'], ['backtest', '백테스터']],
+      body: [tpCard, rvCard, scrCard, tbCard, btCard] };
   };
 })();

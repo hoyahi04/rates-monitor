@@ -1,5 +1,5 @@
 /* 틀: 왼쪽 메뉴, 상단 필터, 화면 전환, 뉴스 서랍, 채권 상세 서랍.
-   화면 하나는 window.DeskViews[이름](ctx) → {q, title, lead, sub, tabs, body} 를 돌려주는 함수다.
+   화면 하나는 window.DeskViews[이름](ctx) → {q, title, lead, sub, help, tabs, body} 를 돌려주는 함수다. help는 제목 옆 ? 단추(UI.help)다.
    title은 결론 한 줄, lead는 그 아래 두 번째 소제목(사실 요약), sub는 근거와 출처다. */
 (function () {
   'use strict';
@@ -142,7 +142,7 @@
     if (st.region === 'KR' && !krOk) notes.push(h('div', { cls: 'banner' }, '한국 자료는 아직 없습니다. 한국은행 ECOS 인증키를 ', h('code', null, '4. desk/.env'), '에 넣고 ', h('code', null, 'pipeline/fetch_korea.py'), '를 돌리면 시장 모니터와 크레딧 화면의 한국 칸이 채워집니다. 지금은 미국 자료를 보여 줍니다.'));
     else if (st.region === 'KR' && v.usOnly) notes.push(h('div', { cls: 'banner' }, '이 화면은 미국 자료만 있습니다. 한국 자료는 시장 모니터, 매크로·정책의 중앙은행, 크레딧·소버린에 있습니다.'));
     view.replaceChildren(
-      h('div', { cls: 'vhead' }, h('p', { cls: 'q' }, m.name + ' · ' + (v.q || m.q)), h('h1', null, v.title), v.lead ? h('p', { cls: 'lead', role: 'doc-subtitle' }, v.lead) : null, v.sub ? h('p', { cls: 'sub' }, v.sub) : null,
+      h('div', { cls: 'vhead' }, h('p', { cls: 'q' }, m.name + ' · ' + (v.q || m.q)), h('h1', null, v.title, v.help ? [' ', v.help] : null), v.lead ? h('p', { cls: 'lead', role: 'doc-subtitle' }, v.lead) : null, v.sub ? h('p', { cls: 'sub' }, v.sub) : null,
         v.tabs ? h('div', { cls: 'tabs' }, v.tabs.map(([id, t]) => h('a', { href: '#/' + route + '/' + id, 'aria-current': v.tab === id ? 'page' : null }, t))) : null),
       notes, h('div', { cls: 'grid' }, v.body));
     document.title = m.name + ' · Rates Desk';
