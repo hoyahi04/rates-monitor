@@ -363,3 +363,6 @@ table.t tr.sel td { background: var(--accent-wash); }
   .vhero .kpis { gap: 12px 24px; }
   .vhero .kpis dd { font-size: 26px; }
 }
+
+/* 카드 안 기간 버튼 (위쪽 공통 기간 버튼 대신) */
+.pseg { display: inline-flex; gap: 2px; white-space: nowrap; }

@@ -63,7 +63,7 @@
                      `Curvature ${{ none: '없음', bullet: '불릿' }[pos.curv] || pos.curv}`, 'Carry 유지'].join(' · ');
     const kv = (items) => h('dl', { cls: 'kv' }, items.map(([k, v, u, cls]) => h('div', null, h('dt', null, k), h('dd', { cls: cls || null }, v, u ? h('small', null, u) : null))));
     const bookCard = UI.card({ span: 'c7', title: '내 포트폴리오', cap: `모형 포트폴리오 · ${B.start.slice(0, 4)}년 말 USD 10M으로 시작해 규칙대로 운용`,
-      tools: [h('a', { href: '#/book', cls: 'cap' }, '포트폴리오·리스크 →')],
+      tools: [h('a', { href: '#/book', cls: 'cap' }, '운용 리스크 →')],
       body: [
         kv([['순자산 (NAV)', F.usd(B.nav)], ['일간 손익', F.usdS(B.pnl_d1_usd), null, UI.dirCls(B.pnl_d1_usd)],
             ['이번 달 초과수익', F.bp(B.perf.mtd.ex_bp, 1), '벤치마크 대비', UI.dirCls(B.perf.mtd.ex_bp)],
@@ -156,7 +156,7 @@
           whyChg.length ? h('small', null, ' 이유: ' + whyChg.map((c) => `${c.name} ${c.from_ko} → ${c.to_ko}`).join(', ') + ` (${F.md(L.decision_date)} 잠정 점수)`) : null),
         h('h3', { cls: 'mini-h' }, '만기별 액티브 KRD', h('small', null, ' 벤치마크보다 더 든 DV01 ($/bp) · 아래는 액티브 듀레이션 기여 (년)')),
         krdStrip,
-        h('p', { cls: 'note' }, K.note || '포트폴리오·리스크 화면의 KRD 표와 같은 값입니다.')] });
+        h('p', { cls: 'note' }, K.note || '운용 리스크 화면의 KRD 표와 같은 값입니다.')] });
 
     const hero = { name: 'Desk Overview',
       status: [ok(exW) ? { text: Math.abs(exW) < 0.5 ? '이번 주 벤치마크와 비슷' : `이번 주 벤치마크 ${exW > 0 ? '상회' : '하회'}`, tone: Math.abs(exW) < 0.5 ? '' : exW > 0 ? 'good' : 'bad' } : null,
