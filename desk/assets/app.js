@@ -1,7 +1,7 @@
 /* 틀: 왼쪽 메뉴, 상단 필터, 화면 전환, 뉴스 서랍, 채권 상세 서랍.
    화면 하나는 window.DeskViews[이름](ctx) → {q, title, lead, sub, help, tabs, body} 를 돌려주는 함수다. help는 제목 옆 ? 단추(UI.help)다.
    title은 결론 한 줄, lead는 그 아래 두 번째 소제목(사실 요약), sub는 근거와 출처다.
-   hero({eyebrow, name, desc, status, kpis:[{lab, val, unit}]})를 주면 머리말을 제목 카드로 그린다 (status가 결론, kpis가 핵심 숫자). */
+   hero({eyebrow, name, desc, status: 글자 | [{text, tone}], kpis:[{lab, val, unit, note, bar}]})를 주면 머리말을 제목 카드로 그린다 (status가 결론, kpis가 핵심 숫자). */
 (function () {
   'use strict';
   const { h, s, F, ok } = UI;
@@ -144,8 +144,10 @@
     view.replaceChildren(
       h('div', { cls: 'vhead' + (v.help ? ' has-help' : '') + (v.deskNote ? ' desknote' : '') + (v.hero ? ' hero' : '') },
         ...(v.hero ? [h('section', { cls: 'vhero' }, v.help ? h('div', { cls: 'vhelp' }, v.help) : null, v.hero.eyebrow ? h('p', { cls: 'eyebrow' }, v.hero.eyebrow) : null, h('h1', null, v.hero.name),
-          v.hero.desc ? h('p', { cls: 'desc' }, v.hero.desc) : null, h('hr'), h('p', { cls: 'status', role: 'doc-subtitle' }, v.hero.status),
-          h('dl', { cls: 'kpis' }, v.hero.kpis.map((k) => h('div', { title: k.title || null }, h('dt', null, k.lab), h('dd', null, k.val, k.unit ? h('small', null, k.unit) : null)))))]
+          v.hero.desc ? h('p', { cls: 'desc' }, v.hero.desc) : null, h('p', { cls: 'status', role: 'doc-subtitle' }, Array.isArray(v.hero.status) ? v.hero.status.map((c) => h('span', { cls: 'chip ' + (c.tone || '') }, c.text)) : v.hero.status),
+          h('dl', { cls: 'kpis' }, v.hero.kpis.map((k) => h('div', { title: k.title || null }, h('dt', null, k.lab), h('dd', null, k.val, k.unit ? h('small', null, k.unit) : null),
+            k.bar != null ? h('i', { cls: 'bar' + (k.bar >= 1 ? ' over' : k.bar >= 0.8 ? ' near' : '') }, h('b', { style: `width:${Math.max(2, Math.min(100, k.bar * 100))}%` })) : null,
+            k.note ? h('p', { cls: 'kn' }, k.note) : null))))]
           : [h('p', { cls: 'q' }, m.name + ' · ' + (v.q || m.q)), v.help ? h('div', { cls: 'vhelp' }, v.help) : null, h('h1', null, v.title), v.lead ? h('p', { cls: 'lead', role: 'doc-subtitle' }, v.lead) : null, v.sub ? h('p', { cls: 'sub' }, v.sub) : null]),
         v.tabs ? h('div', { cls: 'tabs' }, v.tabs.map(([id, t]) => h('a', { href: '#/' + route + '/' + id, 'aria-current': v.tab === id ? 'page' : null }, t))) : null),
       notes, h('div', { cls: 'grid' }, v.body));

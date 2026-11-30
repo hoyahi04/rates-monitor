@@ -352,10 +352,10 @@
     const room = worst.use >= 1 ? '위험 한도 초과' : worst.use >= L.warn ? '위험 한도 근접' : '위험 한도 내 운용 중';
     const durWord = Math.abs(act) < 0.03 ? '벤치마크와 같은 듀레이션' : `벤치마크 대비 듀레이션 ${act > 0 ? '확대' : '축소'}`;
     return { title: `포트폴리오는 ${posWord}, 위험 한도에는 여유가 ${worst.use < L.warn ? '있습니다' : '많지 않습니다'}`,
-      hero: { name: 'Portfolio & Risk', status: `${durWord} · ${room}`,
-        kpis: [{ lab: 'Active Duration', val: F.s(act, 2), unit: '년', title: '포트폴리오 듀레이션 − 벤치마크 듀레이션' },
-          { lab: 'Active DV01', val: F.usdS(B.dv01 - B.dv01_b), unit: '/bp', title: '금리가 1bp 내릴 때 벤치마크보다 더 버는 금액' },
-          { lab: 'Risk Budget', val: F.n(use * 100, 0), unit: '%', title: `사전 추적오차 ${F.n(te, 0)}bp ÷ 한도 ${teLim}bp` }] },
+      hero: { name: 'Portfolio & Risk', status: [{ text: durWord, tone: Math.abs(act) < 0.03 ? '' : 'acc' }, { text: room, tone: worst.use >= 1 ? 'bad' : worst.use >= L.warn ? 'warn' : 'good' }],
+        kpis: [{ lab: 'Active Duration', val: F.s(act, 2), unit: '년', note: `포트폴리오 ${F.n(B.dur_p, 2)}년 · 벤치마크 ${F.n(B.dur_b, 2)}년`, title: '포트폴리오 듀레이션 − 벤치마크 듀레이션' },
+          { lab: 'Active DV01', val: F.usdS(B.dv01 - B.dv01_b), unit: '/ bp', note: `금리 1bp 하락 때 벤치마크보다 더 버는 금액`, title: '포트폴리오 DV01 − 벤치마크 DV01' },
+          { lab: 'Risk Budget', val: F.n(use * 100, 0), unit: '%', bar: use, note: `추적오차 ${F.n(te, 0)}bp / 한도 ${teLim}bp`, title: '사전 추적오차 ÷ 추적오차 한도' }] },
       lead: `액티브 듀레이션 ${F.s(act, 2)}년, DV01 ${F.usd(B.dv01)} (액티브 ${F.usdS(B.dv01 - B.dv01_b)}), 추적오차는 한도의 ${F.n(use * 100, 0)}%입니다. 일간 손익 ${F.usdS(B.pnl_d1_usd)}, 이번 달 초과수익 ${F.bp(ex('mtd'), 1)}.`,
       sub: '가상 USD 10M을 미국 국채에 규칙대로 운용하는 모형 포트폴리오입니다. 벤치마크는 공개 자료로 만든 미국 국채 대용 지수입니다.',
       usOnly: true, tab, tabs: TABS, body: cards };
