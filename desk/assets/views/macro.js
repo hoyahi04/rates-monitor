@@ -6,6 +6,28 @@
   window.DeskViews.macro = function (ctx) {
     const D = ctx.D, M = D.macro, P = M.policy, asof = D.meta.asof;
     const kv = (items, two) => h('dl', { cls: 'kv' + (two ? ' two' : '') }, items.map(([k, v, u]) => h('div', null, h('dt', null, k), h('dd', null, v, u ? h('small', null, u) : null))));
+    // <?> 단추: 화면에는 제목·지표 이름만 두고, 설명은 단추 안에 둔다.
+    // 누르면 열리고, 마우스가 단추·창 밖으로 나가면 닫힌다 (이 화면 전용 동작이라 ui.js는 건드리지 않는다)
+    const help = (title, body, align) => {
+      const w = UI.help(title, body, align), btn = w.querySelector('.help'), pop = w.querySelector('.help-pop');
+      let t = null;
+      // 좁은 화면에서 창이 화면 밖으로 나가면 반대쪽으로 연다
+      btn.addEventListener('click', () => requestAnimationFrame(() => {
+        if (pop.hidden) return;
+        pop.classList.toggle('l', align === 'left');
+        const r = pop.getBoundingClientRect();
+        if (r.left < 8) pop.classList.add('l');
+        else if (r.right > window.innerWidth - 8) pop.classList.remove('l');
+      }));
+      w.addEventListener('mouseleave', () => { t = setTimeout(() => { if (!pop.hidden) btn.click(); }, 250); });
+      w.addEventListener('mouseenter', () => clearTimeout(t));
+      return w;
+    };
+    // 잠정 점수(score.live)와 적용 중 공식 점수(score.official)를 화면에서 구분해 쓴다
+    const OF = D.score && D.score.official;
+    const monKo = (ym) => (ym ? `${Number(ym.slice(5, 7))}월` : '–');
+    // 카드 안 소제목 (+ 옆에 <?> 단추)
+    const lab = (t, hp, style) => h('p', { cls: 'note', style: 'margin:12px 0 4px;color:var(--ink);font-weight:600;display:flex;align-items:center;gap:6px;' + (style || '') }, t, hp || null);
 
     // 사실 요약 (두 번째 소제목)
     const m0 = (P.meetings || [])[0];
@@ -21,9 +43,14 @@
 
     // ── 지표 일정·서프라이즈 ──
     const val = (r, v) => (ok(v) ? F.n(v, r.digits) : '–');
-    const relCard = UI.card({ id: 'releases', span: 'c12', title: '지표 일정·서프라이즈', cap: '우리가 신호에 쓰는 지표의 가장 최근 발표', flush: true,
+    const relCard = UI.card({ id: 'releases', span: 'c12', title: '지표 일정·서프라이즈', cap: '신호에 쓰는 지표의 최근 발표', flush: true,
+      tools: [help('지표 일정·서프라이즈 읽는 법', [
+        ['무엇', '팀 신호에 쓰는 지표의 가장 최근 발표값과 다음 발표일입니다.'],
+        ['서프라이즈 색', '금리 방향 기준입니다. 빨강은 금리가 오르는 쪽(강한 고용, 높은 물가), 파랑은 내리는 쪽입니다.'],
+        ['예상 (대용치)', '시장 컨센서스가 아니라 직전 추세로 만든 대용치입니다. 그래서 실제 시장이 느낀 서프라이즈와 다를 수 있습니다.'],
+        ['당일 2년·10년', '발표 당일 국채 금리 변화(bp)입니다.']])],
       body: UI.table([
-        { label: '지표', align: 'l', get: (r) => r.label, fmt: (v, r) => [v, h('span', { cls: 'sub2' }, r.ko)] },
+        { label: '지표', align: 'l', get: (r) => r.label, fmt: (v, r) => (r.ko ? [r.ko, h('span', { cls: 'sub2' }, v)] : v) },
         { label: '기준', align: 'l', get: (r) => r.ref, fmt: (v) => v || '–' },
         { label: '발표일', get: (r) => r.release, fmt: (v) => F.md(v) },
         { label: '실제', get: (r) => r.actual, fmt: (v, r) => [val(r, v), ' ', h('span', { cls: 'mute' }, r.unit)] },
@@ -34,15 +61,18 @@
         { label: '당일 10년', get: (r) => r.d10, fmt: (v) => F.bp(v), heat: (v) => UI.heat(v, 15) },
         { label: '다음 발표', get: (r) => r.next, fmt: (v) => (v ? `${F.md(v)} (D−${Math.max(0, F.days(asof, v))})` : '–') },
         { label: '참고', align: 'l', get: (r) => r.note || '' }],
-        { rows: M.releases, dense: true }),
-      foot: '서프라이즈 색은 금리 방향 기준입니다: 빨강은 금리가 오르는 쪽(강한 고용, 높은 물가), 파랑은 내리는 쪽. 예상은 시장 컨센서스가 아니라 직전 추세로 만든 대용치라, 실제 시장이 느낀 서프라이즈와 다를 수 있습니다.' });
+        { rows: M.releases, dense: true }) });
 
     const surChart = (key, name, unit, max) => {
       const ev = M.hist[key] || [];
-      return UI.card({ span: 'c6', title: `${name} 서프라이즈와 당일 10년 금리`, cap: `최근 ${ev.length}번 발표 · ${unit}`,
+      return UI.card({ span: 'c6', title: `${name} 서프라이즈 · 10년 금리 반응`, cap: `최근 ${ev.length}번 · ${unit}`,
+        tools: [help(`${name} 서프라이즈 읽는 법`, [
+          ['위 막대', `발표값 − 예상(대용치), 단위 ${unit}. 예상은 컨센서스가 아니라 직전 추세로 만든 값입니다.`],
+          ['아래 막대', '발표 당일 10년 금리 변화(bp)입니다.'],
+          ['보는 법', '위아래 막대가 같은 쪽이면 시장이 이 지표의 서프라이즈에 반응한 달입니다. 오른쪽 위 "표" 단추로 값을 볼 수 있습니다.']])],
         body: [UI.bars({ cats: ev.map((e) => F.ym(e.ref + '-01')), sign: true, h: 150, unit: ' ' + unit, tipFmt: (v) => F.s(v, key === 'nfp' ? 0 : 1), aria: name + ' 서프라이즈',
                  series: [{ name: '서프라이즈', color: 'var(--s1)', values: ev.map((e) => e.sur) }] }),
-               h('p', { cls: 'note', style: 'margin:6px 0 4px;color:var(--ink2)' }, '발표 당일 10년 금리 변화 (bp)'),
+               h('p', { cls: 'note', style: 'margin:6px 0 4px;color:var(--ink2)' }, '당일 10년 금리 (bp)'),
                UI.bars({ cats: ev.map((e) => F.ym(e.ref + '-01')), sign: true, h: 120, unit: 'bp', tipFmt: (v) => F.s(v), aria: '발표 당일 10년 금리 변화',
                  series: [{ name: '10년 금리', color: 'var(--s1)', values: ev.map((e) => e.d10) }] })],
         alt: () => UI.table([{ label: '기준월', align: 'l', get: (e) => e.ref }, { label: '발표일', get: (e) => e.date },
@@ -53,31 +83,55 @@
 
     // ── 월별 지표 표 ──
     const H = M.heat;
-    let lastGroup = null;
-    const heatCols = [{ label: '기준월', align: 'l', get: (r) => r.month, fmt: (v) => F.ym(v + '-01') }].concat(H.cols.map((c) => {
-      const first = c.group !== lastGroup;
-      lastGroup = c.group;
-      return { label: (first ? c.group + ' · ' : '') + c.label, title: `${c.group} · ${c.label}${c.unit ? ' (' + c.unit + ')' : ''}`,
-        get: (r) => r.cells[c.key][0], fmt: (v) => (ok(v) ? F.n(v, c.digits) : '–'), heat: (_, r) => UI.heat(r.cells[c.key][1], 2.2) };
-    }));
-    const heatCard = UI.card({ id: 'cycle', span: 'c12', title: '월별 지표 표', cap: '기준월별 값 · 색은 그 지표의 지난 5년 대비 위치', flush: true,
-      tools: [UI.scaleKey('금리 하락 쪽', '금리 상승 쪽')],
-      body: UI.table(heatCols, { rows: H.rows, dense: true }),
-      foot: '빨강은 그 지표가 지난 5년 평균보다 금리를 올리는 쪽(강한 고용, 높은 물가, 높은 금리)에 있다는 뜻이고 파랑은 반대입니다. 실업률과 실업수당은 높을수록 파랑입니다. 금리와 MOVE는 월말 값입니다.' });
+    const heatCols = [{ label: '기준월', align: 'l', get: (r) => r.month, fmt: (v) => F.ym(v + '-01') }].concat(H.cols.map((c) => (
+      { label: c.label, title: `${c.group} · ${c.label}${c.unit ? ' (' + c.unit + ')' : ''}`,
+        get: (r) => r.cells[c.key][0], fmt: (v) => (ok(v) ? F.n(v, c.digits) : '–'), heat: (_, r) => UI.heat(r.cells[c.key][1], 2.2) })));
+    // 열 묶음(고용·물가·금리·위험) 이름은 머리줄 위에 한 번만 쓴다
+    const groupRow = () => {
+      const tr = h('tr', null, h('th', null, ''));
+      for (let i = 0; i < H.cols.length;) {
+        let j = i;
+        while (j < H.cols.length && H.cols[j].group === H.cols[i].group) j++;
+        tr.appendChild(h('th', { colspan: j - i, style: 'text-align:center;color:var(--ink);font-weight:600;border-bottom:1px solid var(--line);padding-bottom:2px' }, H.cols[i].group));
+        i = j;
+      }
+      return tr;
+    };
+    const HEAT_SHORT = 12;
+    const heatTable = (n) => { const w = UI.table(heatCols, { rows: H.rows.slice(0, n), dense: true }); const th = w.querySelector('thead'); th.insertBefore(groupRow(), th.firstChild); return w; };
+    const heatBody = h('div', null, heatTable(HEAT_SHORT));
+    const heatBtn = h('button', { cls: 'mini', type: 'button', 'aria-pressed': 'false', title: '보이는 기간을 바꿉니다' }, `${H.rows.length}개월 보기`);
+    let heatAll = false;
+    heatBtn.addEventListener('click', () => {
+      heatAll = !heatAll;
+      heatBtn.setAttribute('aria-pressed', String(heatAll));
+      heatBtn.textContent = heatAll ? `${HEAT_SHORT}개월만` : `${H.rows.length}개월 보기`;
+      heatBody.replaceChildren(heatTable(heatAll ? H.rows.length : HEAT_SHORT));
+    });
+    const heatCard = UI.card({ id: 'cycle', span: 'c12', title: '월별 지표 표', cap: '기준월별 값', flush: true,
+      tools: [UI.scaleKey('금리 하락 쪽', '금리 상승 쪽'), H.rows.length > HEAT_SHORT ? heatBtn : null, help('월별 지표 표 읽는 법', [
+        ['색', '그 지표가 지난 5년 평균에서 어디쯤 있는지입니다. 빨강은 금리를 올리는 쪽(강한 고용, 높은 물가, 높은 금리), 파랑은 반대입니다.'],
+        ['예외', '실업률과 실업수당 청구는 높을수록 파랑입니다.'],
+        ['기준', '금리와 MOVE는 월말 값입니다.'],
+        ['기간', `처음에는 최근 ${HEAT_SHORT}개월만 보여 줍니다. 오른쪽 위 단추로 ${H.rows.length}개월 전체를 볼 수 있습니다.`]])],
+      body: heatBody });
 
     // ── 정책금리 경로 ──
     const snaps = P.snaps || [], base = snaps.find((x) => x.key === 'now') || snaps[0];
     const colors = { now: 'var(--t1)', m1: 'var(--t2)', sep: 'var(--t4)' };
-    const pathCard = base ? UI.card({ id: 'policy', span: 'c7', title: '정책금리 경로', cap: '연방기금금리 선물에 내재된 월평균 금리 (%) · OIS 대용',
+    const pathCard = base ? UI.card({ id: 'policy', span: 'c7', title: '정책금리 경로', cap: '선물 내재 월평균 금리 (%)',
+      tools: [help('정책금리 경로 읽는 법', [
+        ['무엇', '연방기금금리 선물에 내재된 월평균 금리입니다. OIS 곡선 대신 씁니다.'],
+        ['선', '굵은 선이 오늘, 나머지는 한 달 전과 직전 점도표 발표일입니다. 가로 점선은 목표 범위 상단·하단입니다.'],
+        ['점도표와 비교', `시장이 가격한 2년 평균 금리는 점도표보다 ${F.bp(P.gap_bp)} ${P.gap_bp > 0 ? '높습니다' : '낮습니다'}.`],
+        ['한계', '과거 시점의 선물 가격은 만기가 지나면 구할 수 없어, 비교 선은 한 달 전과 직전 점도표 발표일 두 개만 있습니다.']])],
       body: [UI.line({ x: base.months.map((m) => F.ym(m + '-01')), date: false, xEvery: 2, h: 250, unit: '%', tipFmt: (v) => F.n(v, 3), aria: '선물 내재 정책금리 경로',
                series: snaps.map((sn) => ({ name: `${sn.label} (${F.md(sn.date)})`, color: colors[sn.key] || 'var(--t3)', width: sn.key === 'now' ? 2.5 : 1.75,
                  values: base.months.map((m) => { const k = sn.months.indexOf(m); return k < 0 ? null : sn.rates[k]; }) })),
                refs: [{ y: P.upper, label: `목표 범위 상단 ${F.n(P.upper, 2)}` }, { y: P.lower, label: `하단 ${F.n(P.lower, 2)}` }] }),
-             h('p', { cls: 'note' }, `점도표 중간값 (${P.sep} 발표): ` + Object.entries(P.dots || {}).map(([y, v]) => `${y}년 말 ${F.n(v, 3)}%`).join(' · ') + ` · 장기 ${F.n(P.lr, 2)}%. ` +
-               `시장이 가격한 2년 평균 금리는 점도표보다 ${F.bp(P.gap_bp)} ${P.gap_bp > 0 ? '높습니다' : '낮습니다'}.`)],
+             h('p', { cls: 'note' }, `점도표 중간값 (${P.sep}): ` + Object.entries(P.dots || {}).map(([y, v]) => `${y}년 말 ${F.n(v, 3)}%`).join(' · ') + ` · 장기 ${F.n(P.lr, 2)}%`)],
       alt: () => UI.table([{ label: '월', align: 'l', get: (i) => base.months[i] }].concat(snaps.map((sn) => ({ label: sn.label, get: (i) => { const k = sn.months.indexOf(base.months[i]); return k < 0 ? null : sn.rates[k]; }, fmt: (v) => F.n(v, 3) }))),
-        { rows: base.months.map((_, i) => i), dense: true }),
-      foot: '과거 시점의 선물 가격은 만기가 지나면 구할 수 없어, 비교 선은 한 달 전과 직전 점도표 발표일 두 개만 있습니다.' })
+        { rows: base.months.map((_, i) => i), dense: true }) })
       : UI.card({ id: 'policy', span: 'c7', title: '정책금리 경로', body: UI.empty('선물 가격을 받지 못했습니다', 'Yahoo Finance의 연방기금금리 선물(ZQ) 수집이 실패했습니다.') });
 
     // 점도표 분포 (SEP 그림 2): 위원별 점, 이번 중간값(파란 선)과 직전 중간값(회색 선)
@@ -97,22 +151,46 @@
         if (m != null) kids.push(UI.s('line', { x1: cx - cw * 0.42, x2: cx + cw * 0.42, y1: Y(m), y2: Y(m), stroke: 'var(--s1)', 'stroke-width': 2 }));
       });
       const chg = cols.filter((c) => DT.median && DT.prev_median && DT.median[c] != null && DT.prev_median[c] != null).map((c) => `${c === 'LR' ? '장기' : c} ${F.bp((DT.median[c] - DT.prev_median[c]) * 100, 0)}`).join(' · ');
-      return h('div', null, h('p', { cls: 'note', style: 'margin:14px 0 4px;color:var(--ink);font-weight:600' }, `점도표 분포 (${DT.date} SEP, 점 하나 = 위원 한 명)`),
+      return h('div', null, lab(`점도표 분포 (${DT.date} SEP)`, help('점도표 분포 읽는 법', [
+          ['점', '점 하나가 위원 한 명의 연말 정책금리 전망입니다.'],
+          ['선', `파란 선은 이번 중간값, 회색 점선은 직전(${DT.prev_label || '직전 SEP'}) 중간값입니다.`],
+          ['중간값 변화', chg || '–'],
+          ['참고', 'SEP 표 1의 중간값은 소수 첫째 자리로 반올림된 값입니다.']], 'left'), 'margin-top:14px'),
         UI.s('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': '점도표 분포' }, ...kids),
-        h('p', { cls: 'note' }, `파란 선 = 이번 중간값, 회색 점선 = 직전(${DT.prev_label || '직전 SEP'}) 중간값. 중간값 변화: ${chg || '–'}. 표 1의 중간값은 소수 첫째 자리로 반올림된 값입니다.`));
+        h('p', { cls: 'note' }, '파란 선 = 이번 중간값 · 회색 점선 = 직전'));
     };
 
     // FOMC 성명 리뷰: 직전 성명 대비 바뀐 단어(레드라인), 회의별 반대표와 2년 금리 당일 반응 (±5bp 이상 = 서프라이즈)
     const FO = P.fomc;
     let fomcCard = null;
     if (FO && FO.redline) {
-      const red = h('p', { style: 'line-height:1.75;margin:0 0 10px' }, FO.redline.map(([k, t]) =>
-        k === 'eq' ? t + ' ' : k === 'del' ? h('del', { style: 'color:var(--up-ink)' }, t) : h('ins', { style: 'color:var(--down-ink);font-weight:600' }, t)).flatMap((x) => [x, ' ']));
+      const redTok = (toks) => toks.map(([k, t]) =>
+        k === 'eq' ? t + ' ' : k === 'del' ? h('del', { style: 'color:var(--up-ink)' }, t) : h('ins', { style: 'color:var(--down-ink);font-weight:600' }, t)).flatMap((x) => [x, ' ']);
+      // 레드라인을 문장 단위로 나눠, 바뀐 표현이 들어 있는 문장만 먼저 보여 준다 (전문은 접어 둠)
+      const sents = [[]];
+      for (const [k, t] of FO.redline) {
+        const cur = () => sents[sents.length - 1];
+        const lastEq = cur().filter((x) => x[0] === 'eq').pop();
+        if (cur().length && lastEq && cur()[cur().length - 1] === lastEq && /[.!?]$/.test(lastEq[1].trim())) sents.push([]);
+        if (k !== 'eq') { cur().push([k, t]); continue; }
+        t.split(/(?<=[.!?])\s+(?=[A-Z])/).forEach((piece, i) => { if (i > 0) sents.push([]); sents[sents.length - 1].push(['eq', piece]); });
+      }
+      const changed = sents.filter((s) => s.some((x) => x[0] !== 'eq'));
+      const red = h('div', { style: 'margin:0 0 10px' },
+        h('ul', { style: 'margin:0 0 6px 18px;line-height:1.75;padding:0' }, changed.map((s) => h('li', null, redTok(s)))),
+        h('details', null, h('summary', { style: 'cursor:pointer;font-size:12.5px;color:var(--ink2)' }, `성명 전문 보기 (바뀐 문장 ${changed.length}개 / 전체 ${sents.length}문장)`),
+          h('p', { style: 'line-height:1.75;margin:6px 0 0' }, redTok(FO.redline))));
       const m0 = FO.meetings[0], ds = m0.dissent;
       const sideKo = { hawk: '매파(더 긴축)', dove: '비둘기파(더 완화)', other: '기타' };
       const dTxt = ds.names.length ? ds.names.map((x) => `${x.name} ${sideKo[x.side]}`).join(', ') : '없음';
       const reac = m0.d_y2 == null ? '당일 금리 자료가 아직 없습니다' : `2년 금리 ${F.bp(m0.d_y2, 0)}, 10년 ${F.bp(m0.d_y10, 0)}` + (m0.surprise ? ` → 시장에는 ${m0.surprise} 서프라이즈였습니다` : ' → 예상 범위 안(±5bp)이었습니다');
-      fomcCard = UI.card({ id: 'fomc', span: 'c12', title: 'FOMC 성명 리뷰', cap: `${F.kdate(FO.latest)} 성명 vs ${F.kdate(FO.prev)} 성명`,
+      fomcCard = UI.card({ id: 'fomc', span: 'c12', title: 'FOMC 성명 리뷰', cap: `${F.kdate(FO.latest)} vs ${F.kdate(FO.prev)}`,
+        tools: [help('FOMC 성명 리뷰 읽는 법', [
+          ['레드라인', '직전 성명과 비교해 지운 표현(취소선)과 새로 들어간 표현(밑줄)입니다. 성명은 연준 홈페이지에서 자동으로 받습니다.'],
+          ['금리 반응', '재무부 CMT 종가 기준 성명 당일 변화입니다. 성명은 오후 2시에 나오므로 그날 종가에 반영됩니다. ±5bp를 넘으면 서프라이즈로 봅니다.'],
+          ['반대표', '성명의 "Voting against" 문장을 규칙으로 읽습니다. 인상·완화 편향 반대는 매파로 셉니다.'],
+          ['○/×', `회의가 있던 달에 적용 중이던 하우스 뷰 기울기 방향과 회의 당일 2년 금리 방향이 같았는지입니다 (기울기 0이면 채점 안 함). 최근 ${FO.meetings.length}회 중 채점 ${FO.ox_n}회, 적중 ${FO.ox_hits}회.`],
+          ['원문', h('a', { href: FO.url, target: '_blank', rel: 'noopener noreferrer' }, '최신 성명 (연준 홈페이지)')]])],
         body: [UI.concl(`이번 성명은 ${FO.total_words}단어 가운데 ${FO.changed_words}단어가 새로 들어갔고, 표결은 ${m0.vote ? m0.vote.join(' 대 ') : '–'}입니다`,
             `반대표: ${dTxt}. 시장 반응: ${reac}.`),
           h('p', { cls: 'note', style: 'margin:0 0 4px;color:var(--ink);font-weight:600' }, '레드라인 ',
@@ -122,11 +200,8 @@
             { label: '2년 당일', get: (x) => x.d_y2, fmt: (v) => F.bp(v, 0) }, { label: '10년 당일', get: (x) => x.d_y10, fmt: (v) => F.bp(v, 0) },
             { label: '2s10s 당일', get: (x) => x.d_2s10s, fmt: (v) => F.bp(v, 0) },
             { label: '서프라이즈 (±5bp)', get: (x) => x.surprise || '–' }, { label: '기울기', get: (x) => x.tilt, fmt: (v) => F.bp(v, 1) },
-            { label: '○/×', get: (x) => x.ox || '–' }], { rows: FO.meetings, dense: true }),
-          h('p', { cls: 'note' }, `○/× = 회의가 있던 달 적용 중이던 하우스 뷰 기울기 방향과 회의 당일 2년 금리 방향이 같았나 (기울기 0이면 채점 안 함). 최근 ${FO.meetings.length}회 중 채점 ${FO.ox_n}회, 적중 ${FO.ox_hits}회.`),
-          dotPlot(FO.dots)],
-        foot: h('span', null, '성명은 연준 홈페이지에서 자동으로 받습니다. 금리 반응은 재무부 CMT 종가 기준 성명 당일 변화(성명은 오후 2시, 종가에 반영). 반대표는 성명의 "Voting against" 문장을 규칙으로 읽습니다 (인상·완화 편향 반대 = 매파). 원문: ',
-          h('a', { href: FO.url, target: '_blank', rel: 'noopener noreferrer' }, '최신 성명'), '.') });
+            { label: '○/×', title: '하우스 뷰 기울기 방향과 회의 당일 2년 금리 방향이 같았나', get: (x) => x.ox || '–' }], { rows: FO.meetings, dense: true }),
+          dotPlot(FO.dots)] });
     }
 
     // 시장 가격 vs 컨센서스: 선물 내재 금리 − 뉴욕 연은 SME 중간값 (±25bp 넘으면 시장이 컨센서스와 다르게 가격)
@@ -139,6 +214,7 @@
       const V = P.view, vc = V && V.current, vl = V && V.live;
       const tiltWhy = (x) => `P2 성장·고용 ${F.s(x.p2, 0)}, P3 물가 ${F.s(x.p3, 0)} → −25bp × (${F.s(x.p2, 0)} ${x.p3 < 0 ? '−' : '+'} ${Math.abs(x.p3)}) ÷ 2 = ${F.bp(x.tilt_raw, 1)}` + (x.tilt !== x.tilt_raw ? ` → 한도에서 잘라 ${F.bp(x.tilt, 1)}` : '');
       const capKo = { start: '시작 한도', wide: '확대 한도 (적중률 55% 이상)', off: '0 (적중률 45% 미만, 컨센서스만 사용)' };
+      let calcHelp = null;
       const viewPart = vc ? (() => {
         // ① 계산 흐름 한 줄: 컨센서스 + 기울기 = 하우스 뷰 vs 선물 → 괴리 B → 신호
         const sigTone = (c) => (c > 0 ? 'var(--down)' : c < 0 ? 'var(--up)' : 'var(--mute)');
@@ -149,10 +225,10 @@
           h('div', { style: 'font-size:11.5px;color:var(--ink2);line-height:1.35' }, sub));
         const op = (t) => h('div', { style: 'flex:0 0 auto;align-self:center;font-size:18px;color:var(--mute);padding:0 2px' }, t);
         const flow = h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px' },
-          box('① 컨센서스', F.n(V.consensus, 2) + '%', `뉴욕 연은 설문(SME) 중간값`),
-          op('+'), box('② 기울기', F.bp(vc.tilt, 1), `팀 점수로 더하고 뺀 값 (한도 ±${V.cap}bp)`),
-          op('='), box('③ 하우스 뷰', F.n(vc.ours, 2) + '%', '팀이 보는 1년 뒤 금리', { color: 'var(--s1)', fill: true }),
-          op('vs'), box('④ 선물', F.n(V.futures, 2) + '%', '시장이 가격한 1년 뒤 금리', { color: 'var(--s2)' }),
+          box('① 컨센서스', F.n(V.consensus, 2) + '%', 'SME 중간값'),
+          op('+'), box('② 기울기', F.bp(vc.tilt, 1), `팀 점수 (한도 ±${V.cap}bp)`),
+          op('='), box('③ 하우스 뷰', F.n(vc.ours, 2) + '%', '팀 전망', { color: 'var(--s1)', fill: true }),
+          op('vs'), box('④ 선물', F.n(V.futures, 2) + '%', '시장 가격', { color: 'var(--s2)' }),
           op('→'), box('⑤ 괴리 B', F.bp(vc.gap_b, 0), '③ − ④'),
           op('→'), box('신호', vc.signal.ko.replace(/ \(.*\)$/, ''), vc.signal.why, { color: sigTone(vc.signal.code), fill: true }));
 
@@ -212,33 +288,38 @@
           UI.s('path', { d: 'M0 0 L10 5 L0 10 Z', fill: 'var(--s1)' })));
         const axis = UI.s('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': '1년 뒤 정책금리: 컨센서스, 하우스 뷰, 선물 비교' }, defs, ...k);
 
-        const why = h('details', { style: 'margin:10px 0 4px' }, h('summary', { style: 'cursor:pointer;font-size:13px;color:var(--ink2)' }, '계산 자세히 보기 (기울기 근거, 한도, 적중률)'),
-          UI.table([{ label: '단계', align: 'l', get: (x) => x[0] }, { label: '1년 뒤 금리', get: (x) => x[1], fmt: (v) => (v == null ? '' : F.n(v, 2) + '%') }, { label: '내용', align: 'l', get: (x) => x[2] }],
-            { rows: [['① 컨센서스 (SME 중간값)', V.consensus, `뉴욕 연은 시장참가자 설문 ${S.survey}, 1년 뒤 시점은 월 단위 보간`],
-              ['② 기울기', null, `${F.bp(vc.tilt, 1)} (한도 ±${V.cap}bp, ${capKo[V.cap_key]}) · 근거: ${tiltWhy(vc)}`],
-              ['③ 하우스 뷰 = ① + ②', vc.ours, ''],
-              ['④ 선물 가격', V.futures, '연방기금금리 선물 월평균'],
-              ['⑤ 괴리 B = ③ − ④', null, `${F.bp(vc.gap_b, 0)} → ${vc.signal.ko} (${vc.signal.why}). 기준 ±${th[0]}bp 약, ±${th[1]}bp 강`]], dense: true }),
-          h('p', { cls: 'note' }, `한도를 정하는 적중률: 최근 12개월 동안 기울기가 있었던 ${V.hit.n12}개월 중 ${V.hit.hits12}번 적중(${V.hit.rate12 == null ? '–' : F.n(V.hit.rate12 * 100, 0) + '%'}). ` +
-            `2015년부터 전체 ${V.hit.n_all}개월 적중률 ${V.hit.rate_all == null ? '–' : F.n(V.hit.rate_all * 100, 0) + '%'}. 적중 = 기울기 방향과 다음 달 2년 금리 변화 방향이 같음. 과거 기록은 팀 스코어보드 월별 점수로 거꾸로 계산한 값입니다.`));
+        const pct = (v) => (v == null ? '–' : F.n(v * 100, 0) + '%');
+        calcHelp = [
+          ['읽는 법', '주황 점(선물)을 가운데 두고, 파란 마름모(하우스 뷰)가 어느 색 구간에 떨어지는지 봅니다. 가운데 회색 구간(±25bp, 인하 한 번 미만) 안이면 시장과 생각이 같아 포지션을 두지 않습니다.' +
+            (vl && Math.abs(vl.ours - vc.ours) > 1e-9 ? ' 속이 빈 원은 다음 달 잠정 점수로 계산한 하우스 뷰입니다.' : '')],
+          ['① 컨센서스', `${F.n(V.consensus, 2)}%. 뉴욕 연은 시장참가자 설문(SME ${S.survey}) 중간값이고, 1년 뒤 시점은 월 단위로 보간합니다.`],
+          ['② 기울기', `${F.bp(vc.tilt, 1)} (한도 ±${V.cap}bp, ${capKo[V.cap_key]}). 근거: ${tiltWhy(vc)}`],
+          ['③ 하우스 뷰 = ① + ②', `${F.n(vc.ours, 2)}%`],
+          ['④ 선물', `${F.n(V.futures, 2)}%. 연방기금금리 선물 월평균입니다.`],
+          ['⑤ 괴리 B = ③ − ④', `${F.bp(vc.gap_b, 0)} → ${vc.signal.ko} (${vc.signal.why}). 기준은 ±${th[0]}bp 약, ±${th[1]}bp 강입니다.`],
+          ['적용 점수', `${vc.label} 점수(${F.mon(vc.apply_month + '-01')} 적용, ${vc.decision_date} 판정) 기준입니다.` +
+            (vl ? ` 다음 달 잠정 점수(${F.mon(vl.apply_month + '-01')})로 바꾸면 기울기 ${F.bp(vl.tilt, 1)}, 괴리 B ${F.bp(vl.gap_b, 0)} → ${vl.signal.ko}입니다.` : '')],
+          ['한도와 적중률', `최근 12개월 동안 기울기가 있었던 ${V.hit.n12}개월 중 ${V.hit.hits12}번 적중(${pct(V.hit.rate12)}), 2015년부터 전체 ${V.hit.n_all}개월 적중률 ${pct(V.hit.rate_all)}입니다. ` +
+            '적중은 기울기 방향과 다음 달 2년 금리 변화 방향이 같은 경우이고, 과거 기록은 팀 스코어보드 월별 점수로 거꾸로 계산한 값입니다.']];
         return [
-          UI.concl(`1년 뒤(${V.target.slice(0, 4)}년 ${Number(V.target.slice(5))}월) 금리를 하우스 뷰는 ${F.n(vc.ours, 2)}%, 시장(선물)은 ${F.n(V.futures, 2)}%로 봅니다. 차이 ${F.bp(vc.gap_b, 0)} → ${vc.signal.ko}`,
-            `${vc.label} 점수(${F.mon(vc.apply_month + '-01')} 적용, ${vc.decision_date} 판정) 기준. ` + (vl ? `다음 달 잠정 점수(${F.mon(vl.apply_month + '-01')})로 바꾸면 기울기 ${F.bp(vl.tilt, 1)}, 괴리 B ${F.bp(vl.gap_b, 0)} → ${vl.signal.ko}.` : '')),
-          flow, axis,
-          h('p', { cls: 'note' }, '읽는 법: 주황 점(선물)을 가운데 두고, 파란 마름모(하우스 뷰)가 어느 색 구간에 떨어지는지 보면 됩니다. 가운데 회색 구간(±25bp, 인하 한 번 미만) 안이면 시장과 생각이 같아 포지션을 두지 않습니다.' +
-            (vl && Math.abs(vl.ours - vc.ours) > 1e-9 ? ' 속이 빈 원 = 다음 달 잠정 점수로 계산한 하우스 뷰.' : '')),
-          why,
-          h('p', { cls: 'note', style: 'margin:14px 0 4px;color:var(--ink);font-weight:600' }, '참고: 시장 가격 vs 컨센서스 (시점별)')];
+          UI.concl(`1년 뒤(${V.target.slice(0, 4)}년 ${Number(V.target.slice(5))}월) 금리: 하우스 뷰 ${F.n(vc.ours, 2)}% vs 선물 ${F.n(V.futures, 2)}% → ${vc.signal.ko}`),
+          flow, axis];
       })() : [];
-      consCard = UI.card({ id: 'cons', span: 'c12', title: '컨센서스 vs 하우스 뷰', cap: `1년 뒤 정책금리: 컨센서스(SME ${S.survey}) + 기울기 = 하우스 뷰, 선물과 비교해 듀레이션 신호`,
-        body: [...viewPart, hd ? (vc ? (a, b) => h('p', { cls: 'note' }, a + '. ' + b) : UI.concl)(`약 1년 뒤(${hd.label}) 기준으로 선물은 ${F.n(hd.fut, 2)}%, SME 중간값은 ${F.n(hd.sme, 2)}%라서 시장은 ${word}`,
-            `갭 ${F.bp(g, 0)}. 기준: ±25bp 안이면 비슷, 넘으면 시장과 컨센서스가 갈린 것으로 봅니다. SME 장기 금리 ${F.n(S.lr, 2)}%, 향후 10년 평균 ${F.n(S.avg10, 2)}%.`) : null,
+      const smeHelp = help('시장 가격 vs 컨센서스', [
+        ...(hd ? [['지금', `약 1년 뒤(${hd.label}) 기준으로 선물은 ${F.n(hd.fut, 2)}%, SME 중간값은 ${F.n(hd.sme, 2)}%라서 시장은 ${word}. 갭 ${F.bp(g, 0)}.`]] : []),
+        ['기준', '±25bp 안이면 비슷, 넘으면 시장과 컨센서스가 갈린 것으로 봅니다.'],
+        ['비교 시점', '선물은 월평균 금리라 회의가 있는 달은 다음 달 평균(회의 뒤 수준)과 비교합니다. SME는 목표 범위 중간값, 점도표는 연말 값입니다.'],
+        ['SME 장기', `장기 금리 ${F.n(S.lr, 2)}%, 향후 10년 평균 ${F.n(S.avg10, 2)}%.`],
+        ['원자료', h('a', { href: S.url, target: '_blank', rel: 'noopener noreferrer' }, 'SME 결과 PDF')]], 'left');
+      consCard = UI.card({ id: 'cons', span: 'c12', title: '컨센서스 vs 하우스 뷰', cap: '1년 뒤 정책금리 · 듀레이션 신호',
+        tools: calcHelp ? [help('컨센서스 vs 하우스 뷰 읽는 법', calcHelp)] : null,
+        body: [...viewPart,
+          vc ? lab('시장 가격 vs 컨센서스 (시점별)', smeHelp, 'margin-top:16px')
+            : hd ? UI.concl(`약 1년 뒤(${hd.label}) 기준으로 선물은 ${F.n(hd.fut, 2)}%, SME 중간값은 ${F.n(hd.sme, 2)}%라서 시장은 ${word}`, h('span', null, `갭 ${F.bp(g, 0)} `, smeHelp)) : null,
           UI.table([{ label: '시점', align: 'l', get: (x) => x.label }, { label: '선물 내재', get: (x) => x.fut, fmt: (v) => F.n(v, 2) },
             { label: 'SME 중간값', get: (x) => x.sme, fmt: (v) => F.n(v, 2) }, { label: 'SME 25~75%', get: (x) => `${F.n(x.p25, 2)}~${F.n(x.p75, 2)}` },
             { label: '점도표', get: (x) => x.dot, fmt: (v) => F.n(v, 3) }, { label: '선물 − SME', get: (x) => x.gap_bp, fmt: (v) => F.bp(v, 0) }],
-            { rows: S.rows.filter((x) => x.fut != null), dense: true })],
-        foot: h('span', null, '선물은 월평균 금리라 회의가 있는 달은 다음 달 평균(회의 뒤 수준)과 비교합니다. SME는 목표 범위 중간값, 점도표는 연말 값입니다. 원자료: ',
-          h('a', { href: S.url, target: '_blank', rel: 'noopener noreferrer' }, 'SME 결과 PDF'), '.') });
+            { rows: S.rows.filter((x) => x.fut != null), dense: true })] });
     }
 
     // 기조 판정표 (확장안 ③): S1~S5 → 기조 점수·등급, 괴리 A, 교차 점검
@@ -248,16 +329,19 @@
       const keys = ['S1', 'S2', 'S3', 'S4', 'S5'];
       const gA = ST.gap_a;
       const aTxt = gA == null ? '괴리 A 자료 없음' : `괴리 A(점도표 − 선물, ${ST.target.slice(0, 4)}년 ${Number(ST.target.slice(5))}월) ${F.bp(gA, 0)}: ` +
-        (gA >= 25 ? '시장이 연준보다 인하를 더 기대합니다' : gA <= -25 ? '시장이 연준보다 금리를 더 높게 봅니다 (연준 점도표보다 매파적 가격)' : '시장과 연준이 비슷합니다');
-      stanceCard = UI.card({ id: 'stance', span: 'c12', title: '기조 판정표', cap: '연준은 얼마나 매파인가, 시장은 그걸 얼마나 믿나',
+        (gA >= 25 ? '시장이 연준보다 인하를 더 기대합니다' : gA <= -25 ? '시장이 연준보다 금리를 더 높게 봅니다' : '시장과 연준이 비슷합니다');
+      stanceCard = UI.card({ id: 'stance', span: 'c12', title: '기조 판정표', cap: '연준 기조와 시장의 신뢰',
+        tools: [help('기조 판정표 읽는 법', [
+          ['등급', '−1.0 이하 비둘기파 강 · −1.0~−0.3 비둘기파 · ±0.3 중립 · +0.3~+1.0 매파 · +1.0 이상 매파 강. 빠진 항목이 있으면 나머지 가중치로 다시 나눕니다.'],
+          ['S1·S3·S4', `FOMC-RoBERTa 문장 분류 성향에서 모델 기준선(최근 1년 정책 발언 성향 중간값 ${F.s(ST.baseline, 2)})을 뺀 값입니다. ±${ST.tone_step[0]} 넘으면 ±1, ±${ST.tone_step[1]} 넘으면 ±2 (잠정 문턱).`],
+          ['S2', 'SEP 내년 말 중간값의 직전 대비 변화입니다. ±25bp = ±1, ±50bp = ±2.'],
+          ['S5', '최근 회의 반대표입니다.'],
+          ['괴리 A', '점도표 − 선물. 점도표 경로는 오늘 정책금리에서 연말 중간값까지 월 단위 선형으로 잇습니다. ±25bp를 넘으면 시장과 연준이 다르게 본다고 판단합니다.']])],
         body: [UI.concl(`연준 기조 점수 ${F.s(ST.score, 2)} → ${ST.grade}` + (ST.chg != null ? ` (지난달 ${F.s(ST.prev.score, 2)}에서 ${F.s(ST.chg, 2)})` : ''),
             aTxt + '.' + (ST.distrust ? ' ⚠ 시장이 연준을 안 믿는 중: 기조는 매파인데 시장은 인하를 더 가격하고 있습니다.' : '') + (ST.shift_alert ? ' ⚠ 기조 전환 경고: 지난달보다 0.5 넘게 움직였습니다.' : '')),
           UI.table([{ label: '항목', align: 'l', get: (k) => `${k} ${ST.parts[k] ? ST.parts[k].name : ''}` }, { label: '가중치', get: (k) => ST.weights[k], fmt: (v) => Math.round(v * 100) + '%' },
             { label: '점수 (−2~+2)', get: (k) => (ST.parts[k] ? ST.parts[k].score : null), fmt: (v) => F.s(v, 0), heat: (v) => UI.heat(v, 2) },
-            { label: '근거', align: 'l', get: (k) => (ST.parts[k] ? ST.parts[k].basis : '자료 없음') }], { rows: keys, dense: true }),
-          h('p', { cls: 'note' }, '등급: −1.0 이하 비둘기파 강 · −1.0~−0.3 비둘기파 · ±0.3 중립 · +0.3~+1.0 매파 · +1.0 이상 매파 강. 빠진 항목이 있으면 나머지 가중치로 다시 나눕니다.')],
-        foot: `S1·S3·S4는 FOMC-RoBERTa 문장 분류 성향에서 모델 기준선(최근 1년 정책 발언 성향 중간값 ${F.s(ST.baseline, 2)})을 뺀 값으로 매깁니다: ±${ST.tone_step[0]} 넘으면 ±1, ±${ST.tone_step[1]} 넘으면 ±2 (잠정 문턱). ` +
-          `S2는 SEP 내년 말 중간값의 직전 대비 변화(±25bp = ±1, ±50bp = ±2). S5는 최근 회의 반대표. 점도표 경로는 오늘 정책금리에서 연말 중간값까지 월 단위 선형.` });
+            { label: '근거', align: 'l', get: (k) => (ST.parts[k] ? ST.parts[k].basis : '자료 없음') }], { rows: keys, dense: true })] });
     }
 
     // 연준 기조 브리핑 (확장안 ②): 매달 같은 틀, 모든 칸 자동
@@ -265,33 +349,37 @@
     let briefCard = null;
     if (BR) {
       const T3 = BR.three;
-      briefCard = UI.card({ id: 'brief', span: 'c12', title: '연준 기조 브리핑', cap: `${BR.asof} 기준 · 매달 같은 틀로 자동 작성`,
+      // 자료 쪽에서 온 개발용 괄호 설명(파일 이름 등)은 화면에서 빼고, 칸에 마우스를 올리면 보이게 한다
+      const devRe = /\s*\(([^)]*(?:\.csv|\.py|\.json|파이프라인)[^)]*)\)/;
+      const devFmt = (v) => {
+        const m = typeof v === 'string' ? v.match(devRe) : null;
+        return m ? h('span', { title: m[1], style: 'border-bottom:1px dotted var(--mute);cursor:help' }, v.replace(devRe, '')) : v;
+      };
+      const devNotes = BR.factors.map((x) => [x.factor, typeof x.now === 'string' ? x.now.match(devRe) : null]).filter((x) => x[1]).map(([f, m]) => [f, m[1]]);
+      briefCard = UI.card({ id: 'brief', span: 'c12', title: '연준 기조 브리핑', cap: `${BR.asof} 기준 · 적용 중 점수` + (OF ? ` (${monKo(OF.apply_month)})` : ''),
+        tools: [help('연준 기조 브리핑 읽는 법', [
+          ['무엇', '매달 같은 틀로 자동 작성하는 요약입니다.'],
+          ['출처', '한 줄 결론은 기조 판정표와 하우스 뷰 기울기에서, 현재 진단은 SEP 전망 대비 실제 값에서, 매크로 요소 점수는 팀 5필라 스코어보드(적용 중인 달)에서 가져옵니다.'],
+          ['주의할 점', '물가·실업률이 연준 전망에서 크게 벗어나거나 시장과 연준의 괴리가 크면 경고가 켜집니다.'],
+          ['하우스 뷰', `컨센서스 ${F.n(T3.consensus, 2)}% + 기울기 ${F.bp(T3.tilt, 1)} = ${F.n(T3.ours, 2)}%, 선물 ${F.n(T3.futures, 2)}%와 차이 ${F.bp(T3.gap_b, 0)} → ${T3.signal}. 계산 흐름은 "컨센서스 vs 하우스 뷰" 카드에 있습니다.`],
+          ...devNotes.map(([f, t]) => [`자료 상태 · ${f}`, t])])],
         body: [UI.concl(BR.headline, `현재 진단: ${BR.diagnosis}.`),
-          h('p', { cls: 'note', style: 'margin:10px 0 4px;color:var(--ink);font-weight:600' }, '매크로 요소'),
-          UI.table([{ label: '요소', align: 'l', get: (x) => x.factor }, { label: '현재 값', align: 'l', get: (x) => x.now }, { label: '3개월', get: (x) => x.dir || '' },
-            { label: '연준 전망', align: 'l', get: (x) => x.cons || '' }, { label: '팀 점수', align: 'l', get: (x) => x.score },
+          lab('매크로 요소', help('미리 정한 확인 신호', BR.factors.map((x) => [x.factor, `맞았다는 신호: ${x.confirm}. 틀렸다는 신호: ${x.refute}.`]), 'left')),
+          UI.table([{ label: '요소', align: 'l', get: (x) => x.factor }, { label: '현재 값', align: 'l', get: (x) => x.now, fmt: devFmt }, { label: '3개월', get: (x) => x.dir || '' },
+            { label: '연준 전망', align: 'l', get: (x) => x.cons || '' }, { label: OF ? `팀 점수 (적용 중 · ${monKo(OF.apply_month)})` : '팀 점수', align: 'l', get: (x) => x.score },
 ], { rows: BR.factors, dense: true }),
-          h('p', { cls: 'note', style: 'margin:10px 0 4px;color:var(--ink);font-weight:600' }, '미리 정한 확인 신호'),
-          UI.table([{ label: '요소', align: 'l', get: (x) => x.factor }, { label: '맞았다는 신호', align: 'l', get: (x) => x.confirm }, { label: '틀렸다는 신호', align: 'l', get: (x) => x.refute }], { rows: BR.factors, dense: true }),
-          h('p', { cls: 'note', style: 'margin:10px 0 4px;color:var(--ink);font-weight:600' }, '컨센서스 vs 하우스 뷰'),
-          h('ul', { cls: 'note', style: 'margin:0 0 8px 18px' },
-            h('li', null, `컨센서스: SME 중간값 ${F.n(T3.consensus, 2)}% (1년 뒤), 선물 ${F.n(T3.futures, 2)}%`),
-            h('li', null, `기울기: ${F.bp(T3.tilt, 1)} (한도 ±${T3.cap}bp) · 근거 P2 ${F.s(T3.p2, 0)}, P3 ${F.s(T3.p3, 0)}`),
-            h('li', null, `결과: 하우스 뷰 ${F.n(T3.ours, 2)}% − 선물 = 괴리 B ${F.bp(T3.gap_b, 0)} → ${T3.signal}`)),
-          h('p', { cls: 'note', style: 'margin:10px 0 4px;color:var(--ink);font-weight:600' }, '주의할 점'),
-          BR.flags.length ? h('ul', { style: 'margin:0 0 0 18px;color:var(--up-ink)' }, BR.flags.map((t) => h('li', null, t)))
-            : h('p', { cls: 'note' }, '켜진 경고 없음 (물가·실업률이 연준 전망에서 크게 벗어나지 않았고, 시장과 연준의 괴리 경고도 없음)')],
-        foot: '한 줄 결론은 기조 판정표와 하우스 뷰 기울기에서, 현재 진단은 SEP 전망 대비 실제 값에서, 매크로 요소 점수는 팀 5필라 스코어보드(적용 중인 달)에서 가져옵니다. 맞았다/틀렸다는 신호는 미리 정한 규칙입니다.' });
+          BR.flags.length ? [lab('주의할 점'), h('ul', { style: 'margin:0 0 0 18px;color:var(--up-ink)' }, BR.flags.map((t) => h('li', null, t)))]
+            : h('p', { cls: 'note' }, '켜진 경고 없음')] });
     }
 
-    const meetCard = UI.card({ span: 'c5', title: 'FOMC 회의별 가격', cap: '선물이 가격한 회의 뒤 금리', flush: true,
+    const meetCard = UI.card({ span: 'c5', title: 'FOMC 회의별 가격', cap: '회의 뒤 금리 (선물)', flush: true,
+      tools: [UI.scaleKey('인하', '인상')],
       body: UI.table([{ label: '회의', align: 'l', get: (m) => m.date, fmt: (v) => `${v.slice(2, 4)}.${v.slice(5, 7)}.${v.slice(8)}` },
-        { label: '회의 뒤 금리', get: (m) => m.post, fmt: (v) => F.n(v, 3) + '%' },
+        { label: '회의 뒤 금리', get: (m) => m.post, fmt: (v) => F.n(v, 2) + '%' },
         { label: '이 회의', get: (m) => m.move, fmt: (v) => F.bp(v, 1), heat: (v) => UI.heat(v, 25) },
         { label: '누적', get: (m) => m.cum, fmt: (v) => F.bp(v, 1), heat: (v) => UI.heat(v, 75) },
         { label: '25bp 환산', title: '누적 변화를 25bp로 나눈 횟수', get: (m) => m.cum / 25, fmt: (v) => F.s(v, 1) + '회' }],
-        { rows: P.meetings || [], dense: true }),
-      foot: '빨강은 인상, 파랑은 인하 쪽 가격입니다.' });
+        { rows: P.meetings || [], dense: true }) });
 
     // ── 중앙은행 트래커 ──
     const soma = D.flows.soma;
@@ -332,35 +420,39 @@
     const noiseBtn = h('button', { cls: 'mini', type: 'button' }, '정책 무관 포함');
     noiseBtn.addEventListener('click', () => { logState.noise = !logState.noise; noiseBtn.textContent = logState.noise ? '정책 관련만' : '정책 무관 포함'; drawLog(); });
     drawLog();
-    // 위원 성향 띠: 최근 90일 정책 발언 평균 (−0.5 비둘기 ~ +0.5 매파)
+    // 위원 성향: 최근 90일 정책 발언 평균 (−0.5 비둘기 ~ +0.5 매파). 위원별 가로 막대 (0에서 좌우로)
     let band = null;
     if (TN && TN.members.length) {
-      const W = 900, H0 = 44 + TN.members.length * 18, X = (v) => 20 + (Math.max(-0.5, Math.min(0.5, v)) + 0.5) * (W - 40);
-      const svg = UI.s('svg', { viewBox: `0 0 ${W} ${H0}`, width: '100%', role: 'img', 'aria-label': '위원 성향 띠' },
-        UI.s('line', { x1: X(-0.5), x2: X(0.5), y1: 14, y2: 14, stroke: 'var(--grid)', 'stroke-width': 6, 'stroke-linecap': 'round' }),
-        UI.s('line', { x1: X(0), x2: X(0), y1: 6, y2: H0 - 4, stroke: 'var(--mute)', 'stroke-dasharray': '2 3' }),
-        UI.s('text', { x: X(-0.5), y: H0 - 2, 'font-size': 10, fill: 'var(--mute)' }, '← 비둘기파'),
-        UI.s('text', { x: X(0.5), y: H0 - 2, 'font-size': 10, fill: 'var(--mute)', 'text-anchor': 'end' }, '매파 →'),
-        ...TN.members.flatMap((m, i) => [
-          UI.s('circle', { cx: X(m.avg), cy: 14, r: m.chair ? 6 : 4.5, fill: m.chair ? 'var(--s1)' : 'var(--ink)', 'fill-opacity': m.voter ? 0.9 : 0.35 }),
-          UI.s('line', { x1: X(m.avg), x2: X(m.avg), y1: 19, y2: 30 + i * 18 - 4, stroke: 'var(--axis)' }),
-          UI.s('text', { x: X(m.avg) + 6, y: 30 + i * 18 + 4, 'font-size': 11, fill: 'var(--ink)' }, `${m.name}${m.chair ? ' (의장)' : ''} ${F.s(m.avg, 2)} · ${m.n}건`)]));
-      band = svg;
+      const ms = TN.members.slice().sort((a, b) => b.avg - a.avg);
+      const w = (v) => Math.min(50, Math.abs(v) / 0.5 * 50);
+      band = h('div', { role: 'img', 'aria-label': '위원 성향', style: 'display:grid;grid-template-columns:max-content 1fr max-content;gap:7px 12px;align-items:center;font-size:12.5px;margin-top:4px' },
+        ms.flatMap((m) => [
+          h('span', { style: `color:var(--ink);font-weight:${m.chair ? 700 : 400};opacity:${m.voter ? 1 : 0.6}` }, m.name + (m.chair ? ' (의장)' : '')),
+          h('div', { style: 'position:relative;height:10px;background:var(--grid);border-radius:5px' },
+            h('div', { style: 'position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px dashed var(--mute)' }),
+            h('div', { style: `position:absolute;top:0;bottom:0;${m.avg >= 0 ? 'left' : 'right'}:50%;width:${w(m.avg)}%;background:${m.avg >= 0 ? 'var(--up)' : 'var(--down)'};border-radius:5px;opacity:${m.voter ? 0.9 : 0.4}` })),
+          h('span', { cls: 'num', style: 'color:var(--ink2)' }, `${F.s(m.avg, 2)} · ${m.n}건`)]),
+        h('span'), h('div', { style: 'display:flex;justify-content:space-between;font-size:11px;color:var(--mute)' }, h('span', null, '← 비둘기파 −0.5'), h('span', null, '0'), h('span', null, '+0.5 매파 →')), h('span'));
     }
     const chairList = TN && TN.chair_recent.length ? h('ul', { cls: 'list' }, TN.chair_recent.map((x) => h('li', null, h('span', { cls: 'when' }, F.md(x.date)),
-      h('span', { cls: 'what' }, h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer' }, x.title), h('small', null, x.kind, h('span', { cls: tagCls[x.tag], style: 'margin-left:6px;font-weight:600' }, `${x.tag} ${F.s(x.net, 2)}`)),
-        x.ex_h[0] ? h('small', { style: 'display:block' }, `매파 문장 예: “${x.ex_h[0].slice(0, 90)}…”`) : null)))) : h('p', { cls: 'mute' }, '의장 발언 성향 자료가 없습니다 (fed_tone.py 실행 필요)');
-    const sub = (t) => h('p', { cls: 'note', style: 'margin:0 0 6px;color:var(--ink);font-weight:600' }, t);
-    const cbCard = UI.card({ id: 'cb', span: 'c12', title: '연준 트래커', cap: '정책 현황 · 커뮤니케이션 로그 · 위원 성향 · 예정 일정',
+      h('span', { cls: 'what' }, h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer' }, x.title), h('small', null, x.kind, h('span', { cls: tagCls[x.tag], style: 'margin-left:6px;font-weight:600' }, `${x.tag} ${F.s(x.net, 2)}`),
+        x.ex_h[0] ? h('span', { style: 'margin-left:6px' }, help('매파 문장 예', [[null, `“${x.ex_h[0]}”`]])) : null))))) : h('p', { cls: 'mute' }, '의장 발언 성향 자료가 없습니다 (fed_tone.py 실행 필요)');
+    const sub = (t, hp) => h('p', { cls: 'note', style: 'margin:0 0 6px;color:var(--ink);font-weight:600;display:flex;align-items:center;gap:6px' }, t, hp || null);
+    const cbCard = UI.card({ id: 'cb', span: 'c12', title: '연준 트래커', cap: '정책 · 발언 · 위원 성향 · 일정',
+      tools: [help('연준 트래커 읽는 법', [
+        ['성향 점수', '(매파 문장 − 비둘기파 문장) ÷ 전체 문장, −1~+1입니다. 문장마다 FOMC-RoBERTa(Shah et al. 2023)로 분류합니다.'],
+        ['매·비 표시', `한 발언이 ±${TN ? TN.tag_th : 0.1}를 넘으면 매·비로 표시합니다. 판정에는 한 달 평균만 씁니다.`],
+        ['정책 무관', `정책 키워드 문장이 ${TN && TN.policy_th ? Math.round(TN.policy_th * 100) : 20}% 미만인 발언은 '정책 무관'으로 가립니다.`],
+        ['●', '올해 투표권자입니다. 위원 성향 띠에서는 진한 점이 투표권자입니다.'],
+        ['한계', '연준 이사회 RSS 기준이라 지역 연은 총재 연설은 아직 빠져 있습니다.']])],
       body: [h('div', { cls: 'grid' },
         h('div', { cls: 'c4' }, sub('정책 현황'), kv(fed, true)),
         h('div', { cls: 'c4' }, sub('커뮤니케이션 로그 (45일)'), h('div', { style: 'display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px' }, ...gBtns, noiseBtn), commsList),
         h('div', { cls: 'c4' }, sub('연준 예정 일정 (미 동부 시각)'), talkList)),
         h('div', { cls: 'grid', style: 'margin-top:14px' },
-          h('div', { cls: 'c8' }, sub(`위원 성향 띠 (최근 ${TN ? TN.band_days : 90}일 정책 발언 평균, 진한 점 = 투표권자)`), band || h('p', { cls: 'mute' }, '성향 자료가 없습니다')),
-          h('div', { cls: 'c4' }, sub(`의장${TN && TN.chair ? ' ' + TN.chair : ''} 최근 발언`), chairList))],
-      foot: `성향 = (매파 문장 − 비둘기파 문장) ÷ 전체 문장, −1~+1. 문장마다 FOMC-RoBERTa(Shah et al. 2023)로 분류합니다. 한 발언은 ±${TN ? TN.tag_th : 0.1} 넘으면 매·비로 표시하고, 판정에는 한 달 평균만 씁니다. ` +
-        `정책 키워드 문장이 ${TN && TN.policy_th ? Math.round(TN.policy_th * 100) : 20}% 미만이면 '정책 무관'으로 가립니다. ● = 올해 투표권자. 연준 이사회 RSS 기준이라 지역 연은 총재 연설은 아직 빠져 있습니다.` });
+          h('div', { cls: 'c8' }, sub(`위원 성향 (최근 ${TN ? TN.band_days : 90}일)`, help('위원 성향', [['무엇', `위원별 최근 ${TN ? TN.band_days : 90}일 정책 발언 성향의 평균입니다. 막대가 0에서 오른쪽(빨강)으로 길수록 매파, 왼쪽(파랑)으로 길수록 비둘기파입니다.`], ['표시', '막대가 진하면 투표권자, 이름이 굵으면 의장입니다. 오른쪽 숫자는 평균 성향과 발언 수입니다.']], 'left')),
+            band || h('p', { cls: 'mute' }, '성향 자료가 없습니다')),
+          h('div', { cls: 'c4' }, sub(`의장${TN && TN.chair ? ' ' + TN.chair : ''} 최근 발언`), chairList))] });
 
     // ── 인플레이션 ──
     const sp = Object.fromEntries(D.spreads.map((r) => [r.key, r]));
@@ -374,7 +466,7 @@
       { h: 240, unit: '%', tipFmt: (v) => F.n(v, 2), aria: '10년 명목금리, 실질금리, BEI' });
     // 인플레이션 결론: 실제 물가가 목표보다 높은가 + 시장의 기대는 어떤가 + 지난 1년 금리 변화를 무엇이 이끌었나
     const y10row = D.us.heat.find((r) => r.tenor === '10Y'), bei = sp.bei10, real = sp.real10;
-    let inflConcl = null;
+    let inflConcl = null, inflDetail = null;
     if (bei && ok(I.core_pce_yoy)) {
       const hot = I.core_pce_yoy > 2.5, expLo = bei.pct3y <= 20, expHi = bei.pct3y >= 80;
       const a = hot ? (expLo ? '물가는 목표(2%)보다 높지만 시장의 물가 기대는 3년 가운데 가장 낮은 쪽입니다' : expHi ? '물가가 목표(2%)보다 높고 시장의 물가 기대도 3년 가운데 높은 쪽입니다' : '물가는 목표(2%)보다 높고 시장의 물가 기대는 평소 수준입니다')
@@ -387,11 +479,15 @@
               both: `. 지난 1년 금리 ${dir}에는 실질금리와 물가 기대가 함께 작용했습니다` }[lead];
         detail += ` · 지난 1년 10년 금리 ${F.bp(dn)} 가운데 실질금리 ${F.bp(real.y1)}, BEI ${F.bp(bei.y1)}`;
       }
-      inflConcl = UI.concl(a + b, detail + '.');
+      inflConcl = UI.concl(a + b);
+      inflDetail = detail + '.';
     }
-    const inflCard = UI.card({ id: 'infl', span: 'c12', title: '인플레이션 (BEI·실질금리)', cap: '10년 명목금리 = 실질금리 + 기대 인플레이션(BEI)',
-      body: [inflConcl, inflTiles, h('div', { style: 'height:14px' }), infl.chart], alt: infl.alt,
-      foot: 'BEI는 명목 국채와 물가연동채(TIPS)의 금리 차이로, 시장이 가격한 평균 물가 상승률에 위험 보상이 섞인 값입니다.' });
+    const inflCard = UI.card({ id: 'infl', span: 'c12', title: '인플레이션 (BEI·실질금리)', cap: '명목 = 실질 + BEI',
+      tools: [help('인플레이션 읽는 법', [
+        ['식', '10년 명목금리 = 실질금리(TIPS) + 기대 인플레이션(BEI)입니다.'],
+        ['BEI', '명목 국채와 물가연동채(TIPS)의 금리 차이입니다. 시장이 가격한 평균 물가 상승률에 위험 보상이 섞인 값입니다.'],
+        ...(inflDetail ? [['결론의 근거', inflDetail]] : [])])],
+      body: [inflConcl, inflTiles, h('div', { style: 'height:14px' }), infl.chart], alt: infl.alt });
 
     // 결론 한 줄: 금리 수준을 보는 세 신호(정책, 성장, 물가)가 지금 어느 쪽을 가리키나. +1이 금리 하락 쪽
     const L = D.score.live, three = [['s1_policy', '정책 경로'], ['s2_growth', '성장·고용'], ['s3_inflation', '물가']];
@@ -402,8 +498,15 @@
     else if (L.view_level < 0) title = `매크로 신호는 금리 상승 쪽입니다. ${F.josa(up.join('·'), '이', '가')} 상승을 가리키고` + (dn.length ? `, 반대쪽은 ${dn.join('·')}${up.length > dn.length ? '뿐입니다' : '입니다'}` : ' 반대 신호는 없습니다');
     else title = `매크로 신호는 엇갈립니다. ${F.josa(dn.join('·'), '은', '는')} 금리 하락 쪽, ${F.josa(up.join('·'), '은', '는')} 금리 상승 쪽이라 방향은 중립입니다`;
     return { title, lead, usOnly: true,
-      sub: `근거: ${F.md(L.decision_date)} 기준 점수는 ${three.map(([k, n]) => `${n} ${F.s(L[k], 0)}`).join(', ')}이고 합은 ${F.s(L.view_level, 0)}입니다 (+1이 금리 하락 쪽). 세 신호 모두 지나간 발표에 반응하는 값이라 예측이 아닙니다. 선물 가격은 ${P.asof || '–'} 기준, 정책금리 목표 범위는 ${F.n(P.lower, 2)}~${F.n(P.upper, 2)}%입니다.`,
-      tabs: [['releases', '지표 일정·서프라이즈'], ['cycle', '월별 지표 표'], ['policy', '정책금리 경로'], ['brief', '기조 브리핑'], ['cons', '컨센서스 vs 하우스 뷰'], ['stance', '기조 판정표'], ['fomc', 'FOMC 성명 리뷰'], ['cb', '연준 트래커'], ['infl', '인플레이션']],
-      body: [relCard, surChart('nfp', '고용', '천 명', 150), surChart('cpi', '근원 CPI', 'bp', 15), heatCard, pathCard, meetCard, briefCard, consCard, stanceCard, fomcCard, cbCard, inflCard].filter(Boolean) };
+      sub: h('span', { style: 'display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap' },
+        `잠정 점수 (${F.md(L.decision_date)} 판정 · ${monKo(L.apply_month)} 적용): ${three.map(([k, n]) => `${n} ${F.s(L[k], 0)}`).join(' · ')} (합 ${F.s(L.view_level, 0)})`,
+        help('매크로 점수 읽는 법', [
+          ['점수', '+1이 금리 하락 쪽, −1이 금리 상승 쪽입니다. 정책 경로·성장·고용·물가 세 신호의 점수와 합입니다.'],
+          ['잠정 vs 적용 중', `여기 점수는 최신 발표까지 반영한 다음 달 잠정 점수입니다. 아래 기조 브리핑과 하우스 뷰는 지금 적용 중인 공식 점수(${OF ? F.md(OF.decision_date) + ' 판정 · ' + monKo(OF.apply_month) + ' 적용' : '월말 판정'})를 씁니다. 그래서 두 곳의 점수가 다를 수 있습니다.`],
+          ['주의', '세 신호 모두 지나간 발표에 반응하는 값이라 예측이 아닙니다.'],
+          ['자료 기준', `선물 가격은 ${P.asof || '–'} 기준, 정책금리 목표 범위는 ${F.n(P.lower, 2)}~${F.n(P.upper, 2)}%입니다.`]], 'left')),
+      tabs: [['brief', '기조 브리핑'], ['releases', '지표 일정·서프라이즈'], ['cycle', '월별 지표 표'], ['policy', '정책금리 경로'], ['cons', '컨센서스 vs 하우스 뷰'], ['stance', '기조 판정표'], ['fomc', 'FOMC 성명 리뷰'], ['cb', '연준 트래커'], ['infl', '인플레이션']],
+      // 결론(기조 브리핑)을 먼저, 그 근거 자료를 아래에
+      body: [briefCard, relCard, surChart('nfp', '고용', '천 명', 150), surChart('cpi', '근원 CPI', 'bp', 15), heatCard, pathCard, meetCard, consCard, stanceCard, fomcCard, cbCard, inflCard].filter(Boolean) };
   };
 })();
