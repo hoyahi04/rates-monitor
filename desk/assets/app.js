@@ -139,6 +139,23 @@
       document.documentElement.dataset.error = (document.documentElement.dataset.error || '') + route + ';';
       return;
     }
+    // 안쪽 탭 = 쪽 넘김: 탭 단어를 누르면 아래로 스크롤하지 않고 그 탭의 카드만 그린다 (포트폴리오·리스크와 같은 방식).
+    // 화면이 직접 탭을 고르지 않으면(v.tab 없음) 여기서 나눈다. 탭 id와 같은 id의 카드부터 다음 탭 카드 전까지가 한 쪽이다.
+    let paged = false;
+    if (v.tabs && !v.tab) {
+      const ids = v.tabs.map(([id]) => id), sel = ids.map((id) => '#' + CSS.escape(id)).join(',');
+      const want = ids.includes(parts[1]) ? parts[1] : ids[0];
+      const groups = {};
+      let cur = ids[0];
+      for (const el of [].concat(v.body).flat(Infinity).filter(Boolean)) {
+        const hit = el.id && ids.includes(el.id) ? el.id : el.querySelector && (el.querySelector(sel) || {}).id;
+        if (hit) cur = hit;
+        (groups[cur] = groups[cur] || []).push(el);
+      }
+      v.body = groups[want] || [];
+      v.tab = want;
+      paged = true;
+    }
     const m = MENU.find((x) => x.id === route);
     const notes = [];
     if (st.region === 'KR' && !krOk) notes.push(h('div', { cls: 'banner' }, '한국 자료는 아직 없습니다. 한국은행 ECOS 인증키를 ', h('code', null, '4. desk/.env'), '에 넣고 ', h('code', null, 'pipeline/fetch_korea.py'), '를 돌리면 시장 모니터와 크레딧 화면의 한국 칸이 채워집니다. 지금은 미국 자료를 보여 줍니다.'));
@@ -157,6 +174,7 @@
       notes, h('div', { cls: 'grid' }, v.body));
     document.title = m.name + ' · Rates Desk';
     if (keepScroll) window.scrollTo(0, y);
+    else if (paged) window.scrollTo(0, 0);
     else if (parts[1]) requestAnimationFrame(() => { const el = document.getElementById(parts[1]); if (el) el.scrollIntoView(); });
     else window.scrollTo(0, 0);
   }
