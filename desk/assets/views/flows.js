@@ -1,4 +1,4 @@
-/* 3. 수급·펀딩 — 누가 사고, 조달비용은: 입찰·발행 캘린더, 포지셔닝, 레포·펀딩, FX 헤지 비용 */
+/* 3. 수급·펀딩 — 누가 사고, 조달비용은: 입찰·발행 캘린더, 포지셔닝, 레포·펀딩 */
 (function () {
   'use strict';
   const { h, F, ok } = UI;
@@ -111,18 +111,6 @@
         ['표 단위', '금리 변화는 bp, 잔액 변화는 억 달러입니다. 3년 백분위가 80 이상이면 빠듯한 편으로 봅니다.']])],
       body: [h('div', { cls: 'grid' }, h('div', { cls: 'c6' }, sofr.chart), h('div', { cls: 'c6' }, fundTbl))], alt: sofr.alt });
 
-    // ── FX 헤지 비용 ──
-    let fxCard;
-    if (ctx.krOk && D.kr.series.cols.hedge_3m) {
-      const fx = ctx.lineOf([{ key: 'hedge_3m', name: '미국 3개월 국채 − 한국 CD 91일', color: 'var(--s1)' }], { src: D.kr.series, h: 210, unit: '%p', zero: true, legend: false, tipFmt: (v) => F.s(v, 2) });
-      fxCard = UI.card({ id: 'fx', span: 'c12', title: 'FX 헤지 비용 (근사)', cap: '3개월 · 연율 %p', body: fx.chart, alt: fx.alt,
-        tools: [UI.help('FX 헤지 비용', [['무엇', '원화 투자자가 달러 채권을 3개월 환헤지할 때 드는 비용 가운데 금리차 부분입니다 (미국 3개월 국채 − 한국 CD 91일).'], ['빠진 것', '실제 헤지 비용에는 통화스왑 베이시스가 더해집니다. 베이시스는 무료 자료가 없어 빠져 있으므로 실제 비용은 이 값보다 대체로 큽니다.']])] });
-    } else {
-      fxCard = UI.card({ id: 'fx', span: 'c12', title: 'FX 헤지 비용',
-        tools: [UI.help('FX 헤지 비용', [['왜 비어 있나', '통화스왑 베이시스와 FX 스왑 포인트는 무료로 받을 수 있는 출처가 없습니다 (인포맥스·Bloomberg 영역).'], ['채우려면', '한국은행 ECOS 인증키를 넣으면 미국 3개월 금리와 한국 CD 금리의 차이로 헤지 비용의 금리차 부분만 근사해 보여 줍니다.']])],
-        body: UI.empty('자료 없음', '무료 출처가 없습니다') });
-    }
-
     // 사실 요약 (두 번째 소제목)
     const sofrRow = fu.rows.find((r) => r.key === 'sofr_minus_rr_bp');
     const sep = () => h('span', { cls: 'dot' }, '·');
@@ -152,7 +140,7 @@
     return { title, lead, deskNote: true, usOnly: true,
       help: UI.help('이 결론의 근거', [['근거', why + '.'],
         ['말 풀이', '수급 약세는 장기 금리를 올리는 쪽, 강세는 내리는 쪽입니다. IORB는 지급준비금 이자율, SOFR는 국채 담보 익일물 레포 금리입니다. %ile은 지난 3년 가운데 백분위로, 80 이상이면 펀딩 타이트로 봅니다.'], ['주의', '수급 신호는 과거에 커브 방향을 잘 맞히지 못했으므로 예측이 아니라 지금 상태의 요약으로 읽으세요.'], ['자료', '입찰은 재무부, 포지션은 CFTC(주 1회), 조달 금리는 뉴욕 연준과 FRED 자료입니다.']]),
-      tabs: [['auctions', '입찰·발행 캘린더'], ['issuance', '순발행'], ['positioning', '포지셔닝'], ['funding', '레포·펀딩'], ['fx', 'FX 헤지 비용']],
-      body: [upCard, resCard, issCard, somaCard, cfCard, fundCard, fxCard] };
+      tabs: [['auctions', '입찰·발행 캘린더'], ['issuance', '순발행'], ['positioning', '포지셔닝'], ['funding', '레포·펀딩']],
+      body: [upCard, resCard, issCard, somaCard, cfCard, fundCard] };
   };
 })();
