@@ -125,25 +125,33 @@
 
     // 사실 요약 (두 번째 소제목)
     const sofrRow = fu.rows.find((r) => r.key === 'sofr_minus_rr_bp');
-    const aucTxt = week.length ? `앞으로 7일 이표채 입찰은 ${week.map((a) => TERM(a.term)).join('·')}` + (weekSum ? ` 합계 ${F.bn(weekSum)}` : '') + '이고' : '앞으로 7일 안에 이표채 입찰은 없고';
-    const fundTxt = sofrRow ? `SOFR는 IORB(지급준비금 이자율)보다 ${Math.abs(sofrRow.level).toFixed(0)}bp ${sofrRow.level >= 0 ? '높아' : '낮아'} 경보 기준(+${fu.alarm_bp}bp) ${fu.alarm_on ? '을 넘었습니다' : '아래입니다'}` : '';
+    const sep = () => h('span', { cls: 'dot' }, '·');
 
-    // 결론 한 줄: 공급(점수표의 수급 점수) + 최근 입찰 수요 → 장기 금리에 어느 쪽인가, 그리고 자금시장
+    // 결론 한 줄 (데스크 코멘트형): 공급(점수표의 수급 점수) + 최근 입찰 수요 → 수급 방향, 그리고 펀딩
     const s4 = D.score.live.s4_supply, dm = FL.demand || {}, sec4 = D.score.sections.find((x) => x.key === 's4_supply');
     const sup = s4 > 0 ? 'up' : s4 < 0 ? 'down' : 'flat', dem = dm.state || 'normal';
-    const stem = {
-      'up/weak': '장기물 공급이 늘고 입찰 수요도 약해 수급은 장기 금리를 올리는 쪽', 'up/normal': '장기물 공급이 늘고 있어 수급은 장기 금리를 올리는 쪽',
-      'up/strong': '장기물 공급은 늘지만 입찰 수요가 강해 수급은 금리에 중립', 'down/weak': '장기물 공급은 줄지만 최근 입찰 수요가 약해 수급은 금리에 중립',
-      'down/normal': '장기물 공급이 줄고 있어 수급은 장기 금리를 내리는 쪽', 'down/strong': '장기물 공급이 줄고 입찰 수요도 강해 수급은 장기 금리를 내리는 쪽',
-      'flat/weak': '최근 입찰 수요가 약해 수급은 장기 금리를 올리는 쪽', 'flat/strong': '최근 입찰 수요가 강해 수급은 장기 금리를 내리는 쪽',
-      'flat/normal': '공급과 입찰 수요 모두 평소 수준이라 수급은 금리에 중립' }[sup + '/' + dem];
+    const supPush = { up: 1, down: -1, flat: 0 }[sup], demPush = { weak: 1, strong: -1, normal: 0 }[dem] || 0;   // +면 금리를 올리는 쪽
+    const net = supPush + demPush;
+    const verdict = net > 0 ? '수급 약세' : net < 0 ? '수급 강세' : '수급 중립';
+    const supW = { up: '장기물 공급 확대', down: '장기물 공급 축소', flat: '장기물 공급 보합' }[sup];
+    const demW = { weak: '입찰 수요 부진', strong: '입찰 수요 견조', normal: '입찰 수요 평이' }[dem] || '입찰 수요 평이';
+    const join = supPush && demPush && supPush !== demPush ? [' ', h('span', { cls: 'vs' }, 'vs'), ' '] : [' ', h('span', { cls: 'vs' }, '+'), ' '];
     const tight = sofrRow && sofrRow.pct3y >= 80;
-    const fundVerdict = fu.alarm_on ? '자금시장은 경보 기준을 넘었습니다' : tight ? '자금시장은 지난 3년 가운데 빠듯한 편입니다' : '자금시장은 조용합니다';
+    const fundW = fu.alarm_on ? '펀딩 경보' : tight ? '펀딩 타이트' : '펀딩 안정';
+    const title = h('span', null, h('b', null, verdict), ': ', supW, join, demW, sep(), h('b', null, fundW),
+      sofrRow && ok(sofrRow.pct3y) ? [' ', h('span', { cls: 'n' }, `(3Y ${F.n(sofrRow.pct3y, 0)}%ile)`)] : null);
+    const weekTerms = week.map((a) => { const m = /(\d+)-(Year|Month)/.exec(a.term); return m ? m[1] + (m[2] === 'Year' ? 'Y' : 'M') : a.term; });
+    const lead = h('span', null, '7일 내 이표채 입찰 ', h('b', null, weekTerms.length ? weekTerms.join('·') : '없음'),
+      weekSum ? ` (${F.bn(weekSum)})` : null,
+      sofrRow ? [sep(), 'SOFR–IORB ', h('b', null, F.s(sofrRow.level, 0) + 'bp'), ` (경보 +${fu.alarm_bp}bp)`] : null,
+      ok(dm.avg_gap) ? [sep(), '응찰률 평소 대비 ', h('b', null, F.s(dm.avg_gap, 2))] : null);
+
     const why = [`장기물 공급 점수 ${F.s(s4, 0)}${sec4 && sec4.live ? ' (' + sec4.live.word_ko + ')' : ''}`,
       ok(dm.avg_gap) ? `최근 입찰 ${dm.n}건의 응찰률이 평소보다 평균 ${F.n(Math.abs(dm.avg_gap), 2)} ${dm.avg_gap < 0 ? '낮음' : '높음'} (2010년 이후 ${dm.avg_gap < 0 ? '하위 ' + F.n(dm.pct_hist, 0) : '상위 ' + F.n(100 - dm.pct_hist, 0)}%, 하위 25%부터 약함·상위 25%부터 강함으로 봄)` : null,
       sofrRow ? `SOFR − IORB의 3년 백분위 ${F.n(sofrRow.pct3y, 0)} (80부터 빠듯한 편으로 봄)` : null].filter(Boolean).join(' · ');
-    return { title: `${stem}이고, ${fundVerdict}`, lead: `${aucTxt}, ${fundTxt}`, usOnly: true,
-      help: UI.help('이 결론의 근거', [['근거', why + '.'], ['주의', '수급 신호는 과거에 커브 방향을 잘 맞히지 못했으므로 예측이 아니라 지금 상태의 요약으로 읽으세요.'], ['자료', '입찰은 재무부, 포지션은 CFTC(주 1회), 조달 금리는 뉴욕 연준과 FRED 자료입니다.']]),
+    return { title, lead, deskNote: true, usOnly: true,
+      help: UI.help('이 결론의 근거', [['근거', why + '.'],
+        ['말 풀이', '수급 약세는 장기 금리를 올리는 쪽, 강세는 내리는 쪽입니다. IORB는 지급준비금 이자율, SOFR는 국채 담보 익일물 레포 금리입니다. %ile은 지난 3년 가운데 백분위로, 80 이상이면 펀딩 타이트로 봅니다.'], ['주의', '수급 신호는 과거에 커브 방향을 잘 맞히지 못했으므로 예측이 아니라 지금 상태의 요약으로 읽으세요.'], ['자료', '입찰은 재무부, 포지션은 CFTC(주 1회), 조달 금리는 뉴욕 연준과 FRED 자료입니다.']]),
       tabs: [['auctions', '입찰·발행 캘린더'], ['issuance', '순발행'], ['positioning', '포지셔닝'], ['funding', '레포·펀딩'], ['fx', 'FX 헤지 비용']],
       body: [upCard, resCard, issCard, somaCard, cfCard, fundCard, fxCard] };
   };

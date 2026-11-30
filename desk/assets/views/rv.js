@@ -226,31 +226,33 @@
       alt: () => UI.seriesTable(xd, btSeries.map((s0) => ({ name: s0.name, values: s0.values, fmt: (v) => F.s(v, 1) })), 36),
       foot: h('a', { href: '../pipeline/model/combined.html' }, '2페이지 버전에서 자세히 보기') });
 
-    // 사실 요약 (두 번째 소제목)
+    // 결론 한 줄 (데스크 코멘트형): 3년 z가 평균에서 가장 먼 자리, 그리고 되돌림에 걸 때의 캐리
+    const sep = () => h('span', { cls: 'dot' }, '·');
     const bestCarry = out.slice().sort((a, b) => b.be - a.be)[0];
     const ext = S.curves.concat(S.flies).filter((t) => ok(t.z3y)).sort((a, b) => Math.abs(b.z3y) - Math.abs(a.z3y))[0];
-    const extTxt = ext ? `${ext.label}${ext.kind === 'fly' ? ' Fly' : ''}가 3년 평균에서 가장 멀리(z ${F.s(ext.z3y, 1)}) 있습니다` : '';
-    const lead = (bestCarry ? `금리가 그대로일 때 손익분기 금리폭이 가장 큰 구간은 ${bestCarry.tenor.replace('Y', '년')}(${F.s(bestCarry.be, 0)}bp)이고, ` : '') + extTxt;
-
-    // 결론 한 줄: 평균에서 가장 먼 자리가 눈에 띄는가, 그리고 되돌아오길 기다리는 동안 벌거나 잃는가
-    const yr = (l) => l.replace('Y', '년');
+    const zTxt = (t) => [`${t.label} z `, h('b', null, F.s(t.z3y, 1)), ' ', h('span', { cls: 'n' }, '(3Y)')];
     let title;
-    if (!ext || Math.abs(ext.z3y) < 1) title = '커브 모양은 지난 3년 평균 근처라, 눈에 띄게 싸거나 비싼 자리가 없습니다';
-    else {
-      const deg = Math.abs(ext.z3y) >= 2 ? '크게 ' : Math.abs(ext.z3y) >= 1.5 ? '' : '조금 ';
+    if (!ext || Math.abs(ext.z3y) < 1) {
+      title = h('span', null, h('b', null, '커브 중립'), ': 눈에 띄는 RV 없음', ext ? [sep(), '최대 ', zTxt(ext)] : null);
+    } else {
       let what, carry;
       if (ext.kind === 'fly') {                       // legs = [벨리, 윙, 윙]. z가 +면 벨리 금리가 높다(싸다)
-        what = `${yr(ext.legs[0])}이 양옆(${yr(ext.legs[1])}·${yr(ext.legs[2])})보다 ${deg}${ext.z3y > 0 ? '싼' : '비싼'} 편입니다`;
+        what = `${ext.legs[0]} 벨리 ${ext.z3y > 0 ? '저평가' : '고평가'}`;
         carry = ext.z3y > 0 ? ext.cr3m : -ext.cr3m;   // cr3m은 벨리 매수 기준
-      } else {                                        // legs = [긴 만기, 짧은 만기]. cr3m은 스티프너 기준
-        what = `${yr(ext.legs[1])}과 ${yr(ext.legs[0])} 사이 커브가 평소보다 ${deg}${ext.z3y > 0 ? '가파릅니다' : '평평합니다'}`;
+      } else {                                        // cr3m은 스티프너 기준
+        what = `${ext.label} ${ext.z3y > 0 ? '스티프' : '플랫'} 과다`;
         carry = ext.z3y > 0 ? -ext.cr3m : ext.cr3m;
       }
-      const wait = carry > 0.5 ? `기다리는 동안에도 법니다 (3개월 ${F.s(carry, 1)}bp)` : carry < -0.5 ? `기다리는 동안은 잃습니다 (3개월 ${F.s(carry, 1)}bp)` : '기다리는 비용은 거의 없습니다';
-      title = `${what}. 평균으로 되돌아오는 쪽에 걸면 ${wait}`;
+      title = h('span', null, h('b', null, what), ': ', zTxt(ext),
+        ok(carry) ? [sep(), '평균회귀 캐리 ', h('b', null, F.s(carry, 1) + 'bp'), h('span', { cls: 'n' }, '/3M')] : null);
     }
-    return { title, lead, usOnly: true,
+    const lead = h('span', null,
+      bestCarry ? ['손익분기 최대 ', h('b', null, `${bestCarry.tenor} ${F.s(bestCarry.be, 0)}bp`)] : null,
+      y10 && tp10 ? [bestCarry ? sep() : null, '10Y ', h('b', null, F.n(y10.level, 2) + '%'), ' 중 TP ', h('b', null, F.n(tp10.level, 2) + '%')] : null);
+
+    return { title, lead, deskNote: true, usOnly: true,
       help: UI.help('이 결론의 근거', [['고르는 법', '커브 스프레드 6개와 버터플라이 6개 가운데 3년 z-score가 평균에서 가장 먼 것을 골랐습니다. 1 미만이면 눈에 띄는 자리가 없다고 봅니다.'], ['주의', '싸 보인다고 되돌아온다는 보장은 없습니다.'],
+        ['말 풀이', 'z는 지난 3년 평균에서 표준편차 몇 배 떨어졌는지입니다. 벨리 저평가는 가운데 만기 금리가 양옆보다 높다는 뜻입니다. 평균회귀 캐리는 되돌림 쪽 포지션을 3개월 들고 있을 때의 캐리+롤다운(bp)입니다. 손익분기는 금리가 그만큼 올라도 3개월 손익이 0인 폭, TP는 기간 프리미엄입니다.'],
         ['기간 프리미엄', `10년 금리 ${y10 ? F.n(y10.level, 2) : '–'}% 가운데 기간 프리미엄은 ${tp10 ? F.n(tp10.level, 2) : '–'}%입니다.`]]),
       tabs: [['value', '커브 밸류에이션'], ['bonds', '종목 상대가치'], ['screener', '전략 스크리너'], ['builder', 'Trade Builder'], ['backtest', '백테스터']],
       body: [tpCard, rvCard, scrCard, tbCard, btCard] };

@@ -142,7 +142,7 @@
     if (st.region === 'KR' && !krOk) notes.push(h('div', { cls: 'banner' }, '한국 자료는 아직 없습니다. 한국은행 ECOS 인증키를 ', h('code', null, '4. desk/.env'), '에 넣고 ', h('code', null, 'pipeline/fetch_korea.py'), '를 돌리면 시장 모니터와 크레딧 화면의 한국 칸이 채워집니다. 지금은 미국 자료를 보여 줍니다.'));
     else if (st.region === 'KR' && v.usOnly) notes.push(h('div', { cls: 'banner' }, '이 화면은 미국 자료만 있습니다. 한국 자료는 시장 모니터, 매크로·정책의 중앙은행, 크레딧·소버린에 있습니다.'));
     view.replaceChildren(
-      h('div', { cls: 'vhead' + (v.help ? ' has-help' : '') }, h('p', { cls: 'q' }, m.name + ' · ' + (v.q || m.q)), v.help ? h('div', { cls: 'vhelp' }, v.help) : null, h('h1', null, v.title), v.lead ? h('p', { cls: 'lead', role: 'doc-subtitle' }, v.lead) : null, v.sub ? h('p', { cls: 'sub' }, v.sub) : null,
+      h('div', { cls: 'vhead' + (v.help ? ' has-help' : '') + (v.deskNote ? ' desknote' : '') }, h('p', { cls: 'q' }, m.name + ' · ' + (v.q || m.q)), v.help ? h('div', { cls: 'vhelp' }, v.help) : null, h('h1', null, v.title), v.lead ? h('p', { cls: 'lead', role: 'doc-subtitle' }, v.lead) : null, v.sub ? h('p', { cls: 'sub' }, v.sub) : null,
         v.tabs ? h('div', { cls: 'tabs' }, v.tabs.map(([id, t]) => h('a', { href: '#/' + route + '/' + id, 'aria-current': v.tab === id ? 'page' : null }, t))) : null),
       notes, h('div', { cls: 'grid' }, v.body));
     document.title = m.name + ' · Rates Desk';
