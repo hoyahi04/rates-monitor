@@ -250,7 +250,13 @@
       bestCarry ? ['손익분기 최대 ', h('b', null, `${bestCarry.tenor} ${F.s(bestCarry.be, 0)}bp`)] : null,
       y10 && tp10 ? [bestCarry ? sep() : null, '10Y ', h('b', null, F.n(y10.level, 2) + '%'), ' 중 TP ', h('b', null, F.n(tp10.level, 2) + '%')] : null);
 
-    return { title, lead, deskNote: true, usOnly: true,
+    const hero = { name: 'Relative Value',
+      status: [{ text: !ext || Math.abs(ext.z3y) < 1 ? '커브 중립 · 눈에 띄는 RV 없음' : (ext.kind === 'fly' ? `${ext.legs[0]} 벨리 ${ext.z3y > 0 ? '저평가' : '고평가'}` : `${ext.label} ${ext.z3y > 0 ? '스티프' : '플랫'} 과다`),
+        tone: ext && Math.abs(ext.z3y) >= 2 ? 'warn' : ext && Math.abs(ext.z3y) >= 1 ? 'acc' : '' }],
+      kpis: [{ lab: 'Most Extreme', val: ext ? F.s(ext.z3y, 1) : '–', unit: 'z', note: ext ? `${ext.label} · 3년 z-score` : '' },
+        { lab: 'Best Breakeven', val: bestCarry ? F.s(bestCarry.be, 0) : '–', unit: 'bp', note: bestCarry ? `${bestCarry.tenor} · 3개월 손익이 0이 되는 금리 상승 폭` : '' },
+        { lab: '10Y Term Premium', val: tp10 ? F.n(tp10.level, 2) : '–', unit: '%', note: y10 ? `10년 금리 ${F.n(y10.level, 2)}% 가운데` : '' }] };
+    return { title, lead, deskNote: true, usOnly: true, hero,
       help: UI.help('이 결론의 근거', [['고르는 법', '커브 스프레드 6개와 버터플라이 6개 가운데 3년 z-score가 평균에서 가장 먼 것을 골랐습니다. 1 미만이면 눈에 띄는 자리가 없다고 봅니다.'], ['주의', '싸 보인다고 되돌아온다는 보장은 없습니다.'],
         ['말 풀이', 'z는 지난 3년 평균에서 표준편차 몇 배 떨어졌는지입니다. 벨리 저평가는 가운데 만기 금리가 양옆보다 높다는 뜻입니다. 평균회귀 캐리는 되돌림 쪽 포지션을 3개월 들고 있을 때의 캐리+롤다운(bp)입니다. 손익분기는 금리가 그만큼 올라도 3개월 손익이 0인 폭, TP는 기간 프리미엄입니다.'],
         ['기간 프리미엄', `10년 금리 ${y10 ? F.n(y10.level, 2) : '–'}% 가운데 기간 프리미엄은 ${tp10 ? F.n(tp10.level, 2) : '–'}%입니다.`]]),

@@ -135,7 +135,19 @@
     }
 
     const con = conclusion(blk, D.xasset.find((x) => x.key === (kr ? 'kospi' : 'sp500')));
-    return { title: con.title, lead: headline(blk, name), usOnly: false,
+    const hb = Object.fromEntries(blk.heat.map((r) => [r.tenor, r])), y2 = hb['2Y'] || hb['3Y'], y10h = hb['10Y'];
+    let hero = null;
+    if (y2 && y10h) {
+      const avg = (y2.chg.w1 + y10h.chg.w1) / 2, ds = y10h.chg.w1 - y2.chg.w1;
+      const dirW = !ok(avg) || Math.abs(avg) < 1.5 ? '금리 보합' : avg < 0 ? '금리 하락 (강세)' : '금리 상승 (약세)';
+      const shapeW = !ok(ds) || Math.abs(ds) < 3 ? '커브 모양 유지' : `${avg < 0 ? '불' : '베어'} ${ds > 0 ? '스티프닝' : '플래트닝'}`;
+      const sl = (y10h.level - y2.level) * 100;
+      hero = { name: 'Market Monitor', status: [{ text: `이번 주 ${dirW}`, tone: Math.abs(avg) < 1.5 ? '' : 'acc' }, { text: shapeW, tone: '' }],
+        kpis: [{ lab: `${kr ? 'KTB' : 'UST'} ${y2.tenor}`, val: F.n(y2.level, 2), unit: '%', note: `1주 ${F.bp(y2.chg.w1)} · 1달 ${F.bp(y2.chg.m1)}` },
+          { lab: `${kr ? 'KTB' : 'UST'} 10Y`, val: F.n(y10h.level, 2), unit: '%', note: `1주 ${F.bp(y10h.chg.w1)} · 1달 ${F.bp(y10h.chg.m1)}` },
+          { lab: `${y2.tenor.replace('Y', '')}s10s`, val: F.s(sl, 0), unit: 'bp', note: `1주 ${F.bp(ds)} · ${ds > 0 ? '가팔라짐' : ds < 0 ? '평평해짐' : '그대로'}` }] };
+    }
+    return { title: con.title, lead: headline(blk, name), usOnly: false, hero,
       sub: `${con.why ? '근거: ' + con.why + '. ' : ''}${blk.asof} 종가이고, 상단의 지역·만기·자산군 필터가 이 화면의 표와 차트에 적용됩니다.`,
       tabs: [['curve', '커브 모니터'], ['heat', '금리 히트맵'], ['months', '월별 변화'], ['spreads', '스프레드 보드'], ['xasset', '크로스에셋'], ['bonds', '지표물']],
       body: [curveCard, heatCard, monthCard, spreadCard, xCard, bondCard] };

@@ -141,6 +141,8 @@
     const notes = [];
     if (st.region === 'KR' && !krOk) notes.push(h('div', { cls: 'banner' }, '한국 자료는 아직 없습니다. 한국은행 ECOS 인증키를 ', h('code', null, '4. desk/.env'), '에 넣고 ', h('code', null, 'pipeline/fetch_korea.py'), '를 돌리면 시장 모니터와 크레딧 화면의 한국 칸이 채워집니다. 지금은 미국 자료를 보여 줍니다.'));
     else if (st.region === 'KR' && v.usOnly) notes.push(h('div', { cls: 'banner' }, '이 화면은 미국 자료만 있습니다. 한국 자료는 시장 모니터, 매크로·정책의 중앙은행에 있습니다.'));
+    // 제목 머리(hero)를 쓰는 화면은 결론·요약·근거 문장이 화면에서 빠지므로, 따로 설명이 없으면 ? 안에 넣는다
+    if (v.hero && !v.help && (v.title || v.lead || v.sub)) v.help = UI.help('이 화면 요약', [['결론', v.title], ['요약', v.lead], ['근거', v.sub]].filter((x) => x[1]));
     view.replaceChildren(
       h('div', { cls: 'vhead' + (v.help ? ' has-help' : '') + (v.deskNote ? ' desknote' : '') + (v.hero ? ' hero' : '') },
         ...(v.hero ? [h('section', { cls: 'vhero' }, v.help ? h('div', { cls: 'vhelp' }, v.help) : null, v.hero.eyebrow ? h('p', { cls: 'eyebrow' }, v.hero.eyebrow) : null, h('h1', null, v.hero.name),

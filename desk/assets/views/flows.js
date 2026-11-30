@@ -137,7 +137,13 @@
     const why = [`장기물 공급 점수 ${F.s(s4, 0)}${sec4 && sec4.live ? ' (' + sec4.live.word_ko + ')' : ''}`,
       ok(dm.avg_gap) ? `최근 입찰 ${dm.n}건의 응찰률이 평소보다 평균 ${F.n(Math.abs(dm.avg_gap), 2)} ${dm.avg_gap < 0 ? '낮음' : '높음'} (2010년 이후 ${dm.avg_gap < 0 ? '하위 ' + F.n(dm.pct_hist, 0) : '상위 ' + F.n(100 - dm.pct_hist, 0)}%, 하위 25%부터 약함·상위 25%부터 강함으로 봄)` : null,
       sofrRow ? `SOFR − IORB의 3년 백분위 ${F.n(sofrRow.pct3y, 0)} (80부터 빠듯한 편으로 봄)` : null].filter(Boolean).join(' · ');
-    return { title, lead, deskNote: true, usOnly: true,
+    const hero = { name: 'Supply & Funding',
+      status: [{ text: verdict, tone: net > 0 ? 'warn' : net < 0 ? 'good' : '' }, { text: fundW, tone: fu.alarm_on ? 'bad' : tight ? 'warn' : 'good' }],
+      kpis: [{ lab: 'Coupon Auctions (7D)', val: weekSum ? F.bn(weekSum) : weekTerms.length ? String(weekTerms.length) : '없음', unit: !weekSum && weekTerms.length ? '건' : '', note: weekTerms.length ? weekTerms.join(' · ') + (weekSum ? '' : ' · 발행 규모 미정') : '7일 안 이표채 입찰 없음' },
+        { lab: 'SOFR − IORB', val: sofrRow ? F.s(sofrRow.level, 0) : '–', unit: 'bp', bar: sofrRow && ok(sofrRow.pct3y) ? sofrRow.pct3y / 100 : null,
+          note: sofrRow ? `3년 ${F.n(sofrRow.pct3y, 0)}%ile · 경보 +${fu.alarm_bp}bp` : '' },
+        { lab: 'Bid-to-Cover Gap', val: ok(dm.avg_gap) ? F.s(dm.avg_gap, 2) : '–', unit: '', note: ok(dm.avg_gap) ? `최근 ${dm.n}건 응찰률 − 평소` : '입찰 자료 없음' }] };
+    return { title, lead, deskNote: true, usOnly: true, hero,
       help: UI.help('이 결론의 근거', [['근거', why + '.'],
         ['말 풀이', '수급 약세는 장기 금리를 올리는 쪽, 강세는 내리는 쪽입니다. IORB는 지급준비금 이자율, SOFR는 국채 담보 익일물 레포 금리입니다. %ile은 지난 3년 가운데 백분위로, 80 이상이면 펀딩 타이트로 봅니다.'], ['주의', '수급 신호는 과거에 커브 방향을 잘 맞히지 못했으므로 예측이 아니라 지금 상태의 요약으로 읽으세요.'], ['자료', '입찰은 재무부, 포지션은 CFTC(주 1회), 조달 금리는 뉴욕 연준과 FRED 자료입니다.']]),
       tabs: [['auctions', '입찰·발행 캘린더'], ['issuance', '순발행'], ['positioning', '포지셔닝'], ['funding', '레포·펀딩']],

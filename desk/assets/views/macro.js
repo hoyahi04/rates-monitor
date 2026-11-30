@@ -537,7 +537,14 @@
         h('b', { style: `display:block;font-size:16px;color:${on ? 'var(--ink)' : 'var(--ink2)'};font-weight:${on ? 700 : 600}` }, t),
         h('small', { style: 'display:block;margin-top:3px;font-size:12.5px;color:var(--mute);line-height:1.4' }, d));
       }));
-    return { title: head, lead: scoreLine, sub: mktLine, deskNote: true, usOnly: true,
+    const nextW = m0 ? (Math.abs(m0.move) < 5 ? '동결' : `25bp ${m0.move > 0 ? '인상' : '인하'}`) : null;
+    const hero = { name: 'Macro & Policy',
+      status: [{ text: `매크로 신호 ${L.view_level > 0 ? '금리 하락 쪽' : L.view_level < 0 ? '금리 상승 쪽' : '중립'}`, tone: L.view_level ? 'acc' : '' },
+        m0 ? { text: `${F.kdate(m0.date)} FOMC ${nextW} 가격`, tone: '' } : null].filter(Boolean),
+      kpis: [{ lab: 'Fed Funds', val: `${F.n(P.lower, 2)}–${F.n(P.upper, 2)}`, unit: '%', note: P.peak ? `선물 내재 ${P.peak > P.upper ? '정점' : '저점'} ${F.n(P.peak, 2)}% (${P.peak_month.slice(0, 4)}년 ${Number(P.peak_month.slice(5))}월)` : '목표 범위' },
+        { lab: 'Macro Score', val: F.s(L.view_level, 0), unit: '/ ±3', note: three.map(([k, n]) => `${n} ${F.s(L[k], 0)}`).join(' · ') },
+        { lab: 'Next FOMC', val: m0 ? F.md(m0.date) : '–', unit: m0 ? nextW : '', note: m0 ? (nextW === '동결' ? `선물 가격 ${F.bp(m0.move, 1)}` : `확률 약 ${Math.min(100, Math.abs(m0.move) / 25 * 100).toFixed(0)}%`) : '일정 자료 없음' }] };
+    return { title: head, lead: scoreLine, sub: mktLine, deskNote: true, usOnly: true, hero,
       help: help('매크로 신호 읽는 법', [
         ['한 줄 해석', `${title}. ${lead}.`.replace(/\.\./g, '.')],
         ['점수', '+1이 금리 하락 쪽, −1이 금리 상승 쪽입니다. 정책 경로·성장·고용·물가 세 신호의 점수와 합입니다.'],
