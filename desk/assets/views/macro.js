@@ -499,6 +499,58 @@
         ...(inflDetail ? [['결론의 근거', inflDetail]] : [])])],
       body: [inflConcl, inflTiles, h('div', { style: 'height:14px' }), infl.chart], alt: infl.alt });
 
+    // ── 성장 지표 · 고용 지표: 인플레이션 카드와 같은 틀 (결론 한 줄 + 숫자 둘 + 흐름 차트 둘) ──
+    // 지표 고르기는 성장·고용 신호 검토(2026-11-22)와 매크로 6지표 검토(11-24)를 따른다: 성장은 CFNAI, 고용은 실업률(주 신호)·NFP
+    const lastOk = (a) => { for (let i = (a || []).length - 1; i >= 0; i--) if (ok(a[i])) return i; return -1; };
+    const ymKo = (d) => `${d.slice(0, 4)}년 ${Number(d.slice(5, 7))}월`;
+    // 차트 둘을 나란히, 각 차트 위에 작은 제목
+    const pair = (t1, a, t2, b) => h('div', { cls: 'grid', style: 'margin-top:14px' },
+      h('div', { cls: 'c6' }, h('p', { cls: 'note', style: 'margin:0 0 6px;color:var(--ink2)' }, t1), a), h('div', { cls: 'c6' }, h('p', { cls: 'note', style: 'margin:0 0 6px;color:var(--ink2)' }, t2), b));
+    // 숫자 상자는 인플레이션 카드와 같은 폭으로 (둘뿐이어도 화면 끝까지 늘리지 않는다)
+    const tiles2 = (...xs) => h('div', { cls: 'tiles', style: 'grid-template-columns:repeat(auto-fill,minmax(170px,1fr))' }, ...xs);
+    const G = M.growth, J = M.jobs;
+    let growthCard = null, jobsCard = null;
+    const gx = G ? lastOk(G.cfnai) : -1;
+    if (gx >= 0) {
+      const cf = G.cfnai[gx], qx = lastOk(G.gdp), gd = qx >= 0 ? G.gdp[qx] : null;
+      const word = cf <= -0.7 ? '경기는 침체 위험 구간입니다' : cf <= -0.35 ? '경기는 추세보다 둔화되고 있습니다' : cf >= 0.2 ? '경기는 추세보다 빠르게 성장하고 있습니다' : '경기는 추세 수준으로 성장하고 있습니다';
+      const tail = gd == null ? '' : gd >= 3 ? `, 직전 분기 GDP도 ${F.n(gd, 1)}%로 강했습니다` : gd < 1 ? `, 직전 분기 GDP는 ${F.n(gd, 1)}%로 약했습니다` : `, 직전 분기 GDP는 ${F.n(gd, 1)}%였습니다`;
+      growthCard = card({ id: 'growth', span: 'c12', title: '성장 지표', cap: 'CFNAI · 실질 GDP',
+        tools: [help('성장 지표 읽는 법', [
+          ['CFNAI', '시카고 연은 전미활동지수입니다. 생산·고용·소비·주문 85개 지표를 하나로 묶었고, 0이 추세 성장입니다. 3개월 평균이 −0.7 아래로 내려가면 침체 가능성이 커졌다고 봅니다.'],
+          ['결론 기준', '3개월 평균 +0.2 이상은 추세보다 빠름, −0.35 이하는 둔화, −0.7 이하는 침체 위험으로 읽습니다.'],
+          ['실질 GDP', '전 분기 대비 연율(%)입니다. 분기가 끝나고 한 달 뒤에 나와서 흐름 확인용으로만 봅니다.'],
+          ['왜 이 둘인가', 'ISM 제조업은 무료 시계열이 없고, 소매판매는 검토에서 방향이 구간마다 뒤집혀 뺐습니다. 성장 지표는 금리 방향을 미리 알려 주지 못했으므로 지금 경기 위치를 보는 용도입니다.']])],
+        body: [UI.concl(word + tail),
+          tiles2(
+            UI.tile({ lab: 'CFNAI 3개월 평균', val: F.s(cf, 2), note: `${ymKo(G.months[gx])} · 0이 추세 성장`, spark: G.cfnai.slice(-24) }),
+            gd != null ? UI.tile({ lab: '실질 GDP 성장률', val: F.n(gd, 1), unit: '%', note: `${G.gdp_q[qx]} · 전기 대비 연율` + (qx > 0 ? `, 직전 ${F.n(G.gdp[qx - 1], 1)}%` : ''), spark: G.gdp }) : null),
+          pair('CFNAI 3개월 평균 · 최근 5년', UI.line({ x: G.months, series: [{ name: 'CFNAI 3개월 평균', color: 'var(--s1)', values: G.cfnai }], date: true, h: 200, zero: true,
+                 refs: [{ y: -0.7, label: '침체 위험 −0.7' }], tipFmt: (v) => F.s(v, 2), aria: 'CFNAI 3개월 평균 최근 5년' }),
+               '실질 GDP 성장률 · 전기 대비 연율 % · 최근 12분기', UI.bars({ cats: G.gdp_q, h: 200, sign: true, unit: '%', labels: true, labFmt: (v) => F.n(v, 1), tipFmt: (v) => F.n(v, 1) + '%', aria: '실질 GDP 성장률 최근 12분기',
+                 series: [{ name: '실질 GDP (전기 대비 연율)', color: 'var(--s2)', values: G.gdp }] }))] });
+    }
+    const jx = J ? lastOk(J.ur) : -1;
+    if (jx >= 0) {
+      const ur = J.ur[jx], c3 = J.ur3_chg3[lastOk(J.ur3_chg3)], nx = lastOk(J.nfp3), n3 = J.nfp3[nx], n12 = J.nfp12[nx], sa = J.sahm[lastOk(J.sahm)];
+      const urW = c3 >= 0.2 ? '실업률이 오르며 고용이 약해지고 있고' : c3 <= -0.2 ? '실업률이 내려가며 고용이 좋아지고 있고' : '실업률은 안정적이고';
+      const nW = n3 - n12 >= 50 ? '고용 증가 속도는 빨라지고 있습니다' : n3 - n12 <= -50 ? '고용 증가 속도는 느려지고 있습니다' : '고용 증가 속도는 1년 평균과 비슷합니다';
+      jobsCard = card({ id: 'jobs', span: 'c12', title: '고용 지표', cap: '실업률 · 비농업 고용',
+        tools: [help('고용 지표 읽는 법', [
+          ['실업률', '팀 성장·고용 신호의 주 신호입니다. 3개월 평균이 3개월 전보다 0.2%p 넘게 오르면 둔화, 내리면 개선으로 봅니다.'],
+          ['비농업 고용 (NFP)', '한 달 동안 늘어난 일자리 수입니다. 3개월 평균이 12개월 평균보다 5만 명 넘게 많으면 가속, 적으면 둔화로 봅니다. 첫 발표치는 이후 많이 수정돼(중앙값 6.1만 명) 발표일 위험 관리에 더 많이 씁니다.'],
+          ['Sahm 지표', `실업률 3개월 평균이 지난 1년 최저보다 얼마나 올랐는지입니다. 0.5 이상이면 침체 경보입니다. 지금 ${ok(sa) ? F.n(sa, 2) : '–'}.`],
+          ['실업수당 청구', `매주 나오는 가장 빠른 확인 지표입니다. 4주 평균 ${ok(J.claims4w) ? F.n(J.claims4w, 0) + '천 건' : '–'}` + (ok(J.claims_chg13) ? ` (13주 전 대비 ${F.s(J.claims_chg13, 1)}%, ±5%부터 의미 있게 봄)` : '') + (J.claims_week ? `, ${F.md(J.claims_week)} 주 기준입니다.` : '.')],
+          ['빈 칸', '2025년 10월 실업률은 연방정부 셧다운으로 조사가 없어 비어 있습니다.']])],
+        body: [UI.concl(`${urW}, ${nW}` + (ok(sa) && sa >= 0.5 ? '. Sahm 침체 경보가 켜져 있습니다' : '')),
+          tiles2(
+            UI.tile({ lab: '실업률', val: F.n(ur, 1), unit: '%', note: `${ymKo(J.months[jx])} · 3개월 평균 변화 ${F.s(c3, 2)}%p`, spark: J.ur.slice(-24).filter(ok) }),
+            ok(n3) ? UI.tile({ lab: 'NFP 3개월 평균', val: F.n(n3, 0), unit: '천 명', note: `${ymKo(J.months[nx])} · 12개월 평균 ${F.n(n12, 0)}천 명`, spark: J.nfp3.slice(-24).filter(ok) }) : null),
+          pair('실업률 % · 최근 5년', UI.line({ x: J.months, series: [{ name: '실업률', color: 'var(--s1)', values: J.ur }], date: true, h: 200, unit: '%', tipFmt: (v) => F.n(v, 1) + '%', aria: '실업률 최근 5년' }),
+               '비농업 고용 월간 증감 · 천 명 · 최근 24개월', UI.bars({ cats: J.months.slice(-24).map((d) => `${d.slice(2, 4)}.${d.slice(5, 7)}`), h: 200, sign: true, unit: '천 명', xEvery: 3, tipFmt: (v) => F.n(v, 0) + '천 명', aria: '비농업 고용 월간 증감 최근 24개월',
+                 series: [{ name: '비농업 고용 월간 증감 (천 명)', color: 'var(--s2)', values: J.nfp.slice(-24) }] }))] });
+    }
+
     // 결론 한 줄: 금리 수준을 보는 세 신호(정책, 성장, 물가)가 지금 어느 쪽을 가리키나. +1이 금리 하락 쪽
     const L = D.score.live, three = [['s1_policy', '정책 경로'], ['s2_growth', '성장·고용'], ['s3_inflation', '물가']];
     const dn = three.filter(([k]) => L[k] > 0).map((x) => x[1]), up = three.filter(([k]) => L[k] < 0).map((x) => x[1]);
@@ -526,7 +578,7 @@
     const PAGES = [
       ['outlook', '결론·금리 경로', [['brief', '기조 브리핑', [briefCard]], ['path', '정책금리 경로', [pathCard, meetCard]], ['house', '컨센서스 vs 하우스 뷰', [consCard]]]],
       ['fed', '연준 스탠스', [['stance', '기조 판정표', [stanceCard]], ['fomc', 'FOMC 성명', [fomcCard]], ['tracker', '연준 트래커', [cbCard]]]],
-      ['data', '경제 지표', [['releases', '지표 일정·서프라이즈', [relCard, surChart('nfp', '고용', '천 명', 150), surChart('cpi', '근원 CPI', 'bp', 15)]], ['cycle', '월별 지표 표', [heatCard]], ['infl', '인플레이션', [inflCard]]]]];
+      ['data', '경제 지표', [['releases', '지표 일정·서프라이즈', [relCard, surChart('nfp', '고용', '천 명', 150), surChart('cpi', '근원 CPI', 'bp', 15)]], ['cycle', '월별 지표 표', [heatCard]], ['infl', '인플레이션', [inflCard]], ['growth', '성장 지표', [growthCard]], ['jobs', '고용 지표', [jobsCard]]]]];
     const OLD = { policy: 'outlook.path', cons: 'outlook.house', cb: 'fed.tracker' };
     let want = (location.hash.split('/')[2] || '').split('?')[0];
     want = OLD[want] || want;
