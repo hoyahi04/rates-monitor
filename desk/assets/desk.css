@@ -332,3 +332,23 @@ table.t tr.sel td { background: var(--accent-wash); }
 .xchips small { color: var(--ink2); font-size: 12px; margin-right: 6px; }
 @media (max-width: 860px) { .xgrid { grid-template-columns: 1fr; } .xchips { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #strategy table.t td { white-space: normal; }
+
+/* 제목 카드 (화면이 hero를 줄 때): 영문 머리, 이름, 설명, 결론 한 줄, 핵심 숫자 */
+.vhead.hero { margin: 0 0 18px; }
+.vhero { position: relative; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); padding: 26px 28px 24px; margin: 0 0 16px; }
+.vhero .eyebrow { margin: 0; font-size: 13px; letter-spacing: .4px; text-transform: uppercase; color: var(--ink2); }
+.vhero h1 { margin: 12px 0 0; font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -1px; color: var(--ink); max-width: none; }
+.vhero .desc { margin: 12px 0 0; font-size: 15px; color: var(--ink2); }
+.vhero hr { border: 0; border-top: 1px solid var(--line); margin: 22px 0 18px; }
+.vhero .status { margin: 0; font-size: 17px; font-weight: 500; letter-spacing: -.2px; color: var(--ink); }
+.vhero .kpis { display: flex; flex-wrap: wrap; gap: 14px 40px; margin: 16px 0 0; }
+.vhero .kpis dt { font-size: 14px; color: var(--ink2); margin: 0; }
+.vhero .kpis dd { margin: 4px 0 0; font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.8px; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.vhero .kpis dd small { font-size: .82em; font-weight: 700; letter-spacing: -.5px; color: var(--ink); margin-left: 1px; }
+.vhead.hero.has-help > .vhero > .vhelp { position: absolute; top: 18px; right: 18px; }
+@media (max-width: 720px) {
+  .vhero { padding: 20px 18px 18px; }
+  .vhero h1 { font-size: 30px; }
+  .vhero .kpis { gap: 12px 24px; }
+  .vhero .kpis dd { font-size: 26px; }
+}
