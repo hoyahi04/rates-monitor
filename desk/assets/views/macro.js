@@ -521,22 +521,26 @@
         P.peak ? [dot(), `선물 내재 ${P.peak > P.upper ? '정점' : '저점'}: `, h('b', null, `${F.n(P.peak, 2)}%`), ` (${P.peak_month.slice(0, 4)}년 ${Number(P.peak_month.slice(5))}월)`] : null);
     }
 
-    // 화면 묶음: 카드를 세 쪽으로 나눠 한 번에 한 쪽만 그린다. 주소는 #/macro/<쪽> (예전 카드 주소 #/macro/cons 도 해당 쪽을 연다)
+    // 화면 묶음: 큰 묶음 셋(상자) 안에 작은 항목(글씨 탭). 한 번에 항목 하나만 그린다.
+    // 주소는 #/macro/<묶음>.<항목>. 예전 카드 주소(#/macro/cons 등)와 묶음 주소(#/macro/data)도 받는다
     const PAGES = [
-      ['outlook', '결론·금리 경로', '기조 브리핑 · 점도표·선물 · 하우스 뷰', [briefCard, pathCard, meetCard, consCard]],
-      ['fed', '연준 스탠스', '기조 판정표 · FOMC 성명 · 연준 발언', [stanceCard, fomcCard, cbCard]],
-      ['data', '경제 지표', '발표·서프라이즈 · 월별 표 · 인플레이션', [relCard, surChart('nfp', '고용', '천 명', 150), surChart('cpi', '근원 CPI', 'bp', 15), heatCard, inflCard]]];
-    const OLD = { brief: 'outlook', policy: 'outlook', cons: 'outlook', stance: 'fed', fomc: 'fed', cb: 'fed', releases: 'data', cycle: 'data', infl: 'data' };
-    const want = (location.hash.split('/')[2] || '').split('?')[0];
-    const page = PAGES.some(([id]) => id === want) ? want : OLD[want] || 'outlook';
-    const nav = h('nav', { cls: 'c12', 'aria-label': '매크로 화면 묶음', style: 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px' },
-      PAGES.map(([id, t, d]) => {
-        const on = id === page;
-        return h('a', { href: '#/macro/' + id, 'aria-current': on ? 'page' : null,
-          style: `display:block;padding:12px 16px;border:1px solid ${on ? 'var(--hl)' : 'var(--line)'};border-radius:6px;text-decoration:none;background:${on ? 'var(--accent-wash)' : 'var(--surface)'}` },
-        h('b', { style: `display:block;font-size:16px;color:${on ? 'var(--ink)' : 'var(--ink2)'};font-weight:${on ? 700 : 600}` }, t),
-        h('small', { style: 'display:block;margin-top:3px;font-size:12.5px;color:var(--mute);line-height:1.4' }, d));
-      }));
+      ['outlook', '결론·금리 경로', [['brief', '기조 브리핑', [briefCard]], ['path', '정책금리 경로', [pathCard, meetCard]], ['house', '컨센서스 vs 하우스 뷰', [consCard]]]],
+      ['fed', '연준 스탠스', [['stance', '기조 판정표', [stanceCard]], ['fomc', 'FOMC 성명', [fomcCard]], ['tracker', '연준 트래커', [cbCard]]]],
+      ['data', '경제 지표', [['releases', '지표 일정·서프라이즈', [relCard, surChart('nfp', '고용', '천 명', 150), surChart('cpi', '근원 CPI', 'bp', 15)]], ['cycle', '월별 지표 표', [heatCard]], ['infl', '인플레이션', [inflCard]]]]];
+    const OLD = { policy: 'outlook.path', cons: 'outlook.house', cb: 'fed.tracker' };
+    let want = (location.hash.split('/')[2] || '').split('?')[0];
+    want = OLD[want] || want;
+    let gi = PAGES.findIndex(([g]) => g === want.split('.')[0]), si = 0;
+    if (gi < 0) { gi = PAGES.findIndex((p) => p[2].some(([s]) => s === want)); si = gi < 0 ? 0 : PAGES[gi][2].findIndex(([s]) => s === want); gi = Math.max(gi, 0); }
+    else si = Math.max(0, PAGES[gi][2].findIndex(([s]) => s === want.split('.')[1]));
+    const [gid, , subs] = PAGES[gi], [sid, , shown] = subs[si];
+    const nav = h('nav', { cls: 'c12', 'aria-label': '매크로 화면 묶음' },
+      h('div', { style: 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px' }, PAGES.map(([g, t, ss], i) => {
+        const on = i === gi;
+        return h('a', { href: `#/macro/${g}.${ss[0][0]}`, 'aria-current': on ? 'page' : null,
+          style: `display:block;padding:12px 16px;border:1px solid ${on ? 'var(--hl)' : 'var(--line)'};border-radius:8px;text-decoration:none;background:${on ? 'var(--accent-wash)' : 'var(--surface)'};font-size:16px;font-weight:${on ? 700 : 500};color:${on ? 'var(--ink)' : 'var(--ink2)'}` }, t);
+      })),
+      h('div', { cls: 'tabs', style: 'margin-top:14px' }, subs.map(([s, t], i) => h('a', { href: `#/macro/${gid}.${s}`, 'aria-current': i === si ? 'page' : null }, t))));
     const nextW = m0 ? (Math.abs(m0.move) < 5 ? '동결' : `25bp ${m0.move > 0 ? '인상' : '인하'}`) : null;
     const hero = { name: 'Macro & Policy',
       status: [{ text: `매크로 신호 ${L.view_level > 0 ? '금리 하락 쪽' : L.view_level < 0 ? '금리 상승 쪽' : '중립'}`, tone: L.view_level ? 'acc' : '' },
@@ -551,6 +555,6 @@
         ['잠정 vs 적용 중', `머리말 점수는 최신 발표까지 반영한 잠정 점수(${F.md(L.decision_date)} 판정 · ${monKo(L.apply_month)} 적용)입니다. 기조 브리핑과 하우스 뷰는 지금 적용 중인 공식 점수(${OF ? F.md(OF.decision_date) + ' 판정 · ' + monKo(OF.apply_month) + ' 적용' : '월말 판정'})를 씁니다. 그래서 두 곳의 점수가 다를 수 있습니다.`],
         ['주의', '세 신호 모두 지나간 발표에 반응하는 값이라 예측이 아닙니다.'],
         ['자료 기준', `선물 가격은 ${P.asof || '–'} 기준입니다. '가격'은 선물이 반영한 25bp 변경 확률입니다.`]]),
-      body: [nav, ...PAGES.find(([id]) => id === page)[3]].filter(Boolean) };
+      body: [nav, ...shown].filter(Boolean) };
   };
 })();
