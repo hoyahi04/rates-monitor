@@ -352,7 +352,7 @@
     const room = worst.use >= 1 ? '위험 한도 초과' : worst.use >= L.warn ? '위험 한도 근접' : '위험 한도 내 운용 중';
     const durWord = Math.abs(act) < 0.03 ? '벤치마크와 같은 듀레이션' : `벤치마크 대비 듀레이션 ${act > 0 ? '확대' : '축소'}`;
     return { title: `포트폴리오는 ${posWord}, 위험 한도에는 여유가 ${worst.use < L.warn ? '있습니다' : '많지 않습니다'}`,
-      hero: { eyebrow: 'Rates Desk / Portfolio', name: 'Portfolio & Risk', status: `${durWord} · ${room}`,
+      hero: { name: 'Portfolio & Risk', status: `${durWord} · ${room}`,
         kpis: [{ lab: 'Active Duration', val: F.s(act, 2), unit: '년', title: '포트폴리오 듀레이션 − 벤치마크 듀레이션' },
           { lab: 'Active DV01', val: F.usdS(B.dv01 - B.dv01_b), unit: '/bp', title: '금리가 1bp 내릴 때 벤치마크보다 더 버는 금액' },
           { lab: 'Risk Budget', val: F.n(use * 100, 0), unit: '%', title: `사전 추적오차 ${F.n(te, 0)}bp ÷ 한도 ${teLim}bp` }] },

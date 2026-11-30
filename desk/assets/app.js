@@ -143,7 +143,7 @@
     else if (st.region === 'KR' && v.usOnly) notes.push(h('div', { cls: 'banner' }, '이 화면은 미국 자료만 있습니다. 한국 자료는 시장 모니터, 매크로·정책의 중앙은행에 있습니다.'));
     view.replaceChildren(
       h('div', { cls: 'vhead' + (v.help ? ' has-help' : '') + (v.deskNote ? ' desknote' : '') + (v.hero ? ' hero' : '') },
-        ...(v.hero ? [h('section', { cls: 'vhero' }, v.help ? h('div', { cls: 'vhelp' }, v.help) : null, h('p', { cls: 'eyebrow' }, v.hero.eyebrow), h('h1', null, v.hero.name),
+        ...(v.hero ? [h('section', { cls: 'vhero' }, v.help ? h('div', { cls: 'vhelp' }, v.help) : null, v.hero.eyebrow ? h('p', { cls: 'eyebrow' }, v.hero.eyebrow) : null, h('h1', null, v.hero.name),
           v.hero.desc ? h('p', { cls: 'desc' }, v.hero.desc) : null, h('hr'), h('p', { cls: 'status', role: 'doc-subtitle' }, v.hero.status),
           h('dl', { cls: 'kpis' }, v.hero.kpis.map((k) => h('div', { title: k.title || null }, h('dt', null, k.lab), h('dd', null, k.val, k.unit ? h('small', null, k.unit) : null)))))]
           : [h('p', { cls: 'q' }, m.name + ' · ' + (v.q || m.q)), v.help ? h('div', { cls: 'vhelp' }, v.help) : null, h('h1', null, v.title), v.lead ? h('p', { cls: 'lead', role: 'doc-subtitle' }, v.lead) : null, v.sub ? h('p', { cls: 'sub' }, v.sub) : null]),
