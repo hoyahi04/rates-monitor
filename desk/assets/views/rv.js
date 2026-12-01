@@ -26,19 +26,25 @@
 
     // ── 종목 상대가치 ──
     let rvCard;
-    const arg = (b) => window.DeskBondArg(B, b);
+    // 종목 이름은 "UST 4.75% 2041" 꼴: 쿠폰은 끝자리 0을 빼되 소수 둘째 자리까지는 남기고, 만기는 연도만
+    const cpn = (c) => (+c).toFixed(3).replace(/0$/, '');
+    const nm0 = (b) => `UST ${cpn(b.coupon)}% ${String(b.maturity).slice(0, 4)}`;
+    const nmCnt = {};                          // 쿠폰·만기 연도가 같은 종목이 둘 이상이면 만기 월을 붙여 구분
+    for (const b of (B.list || [])) nmCnt[nm0(b)] = (nmCnt[nm0(b)] || 0) + 1;
+    const bondName = (b) => nm0(b) + (nmCnt[nm0(b)] > 1 ? ` (${+String(b.maturity).slice(5, 7)}월)` : '');
+    const arg = (b) => Object.assign(window.DeskBondArg(B, b), { title: bondName(b) });
     if (B.status === 'ok') {
       const list = B.list.filter((b) => ctx.matOk(b.ttm));
       const pts = list.map((b) => ({ x: b.ttm, y: b.ytm, r: b.otr ? 5 : 3, ring: !!b.otr, op: b.otr ? 1 : 0.6,
         color: b.otr ? 'var(--s2)' : b.old ? 'var(--s-mute)' : 'var(--s1)', data: b,
-        tipTitle: `UST ${F.n(b.coupon, 3)}% ${b.maturity}${b.otr ? ' · 지표물' : ''}`,
+        tipTitle: `${bondName(b)}${b.otr ? ' · 지표물' : ''}`,
         tipRows: [{ name: 'YTM', value: F.n(b.ytm, 3) + '%' }, { name: '커브 대비', value: F.bp(b.fit_bp, 1) }, { name: '수정듀레이션', value: F.n(b.mdur, 2) }] }));
       const ranked = list.filter((b) => !b.old && b.ttm >= 1 && ok(b.fit_bp)).sort((a, b) => b.fit_bp - a.fit_bp);
-      const mini = (rows, label) => UI.table([{ label, align: 'l', get: (b) => b.maturity, fmt: (_, b) => `${F.n(b.coupon, 3)}% ${b.maturity}` },
+      const mini = (rows, label) => UI.table([{ label, align: 'l', get: (b) => b.maturity, fmt: (_, b) => bondName(b) },
         { label: 'YTM', get: (b) => b.ytm, fmt: (v) => F.n(v, 3) }, { label: '커브 대비', get: (b) => b.fit_bp, fmt: (v) => F.s(v, 1), heat: (v) => UI.heat(v, 8) }],
         { rows, dense: true, onRow: (b) => ctx.openBond(arg(b)) });
       const all = B.list.filter((b) => ctx.matOk(b.ttm));
-      const tbl = UI.table([{ label: '만기일', align: 'l', get: (b) => b.maturity }, { label: '쿠폰', get: (b) => b.coupon, fmt: (v) => F.n(v, 3) + '%' },
+      const tbl = UI.table([{ label: '종목', align: 'l', get: (b) => b.coupon, fmt: (_, b) => bondName(b) }, { label: '만기일', align: 'l', get: (b) => b.maturity },
         { label: 'CUSIP', align: 'l', get: (b) => b.cusip, fmt: (v, b) => [v, b.otr ? [' ', h('span', { cls: 'pill acc' }, b.otr.replace('Y', '년'))] : null] },
         { label: '잔존만기', get: (b) => b.ttm, fmt: (v) => F.n(v, 2) }, { label: '가격', get: (b) => b.price, fmt: (v) => F.n(v, 3) },
         { label: 'YTM', get: (b) => b.ytm, fmt: (v) => F.n(v, 3) }, { label: '수정듀레이션', get: (b) => b.mdur, fmt: (v) => F.n(v, 2) },
@@ -99,7 +105,7 @@
     const settle = B.status === 'ok' ? B.settle : BM.ymd(BM.nextBusinessDay(D.meta.asof));
     let inst;
     if (B.status === 'ok') {
-      inst = B.list.filter((b) => b.otr).map((b) => ({ key: b.otr, label: `${b.otr.replace('Y', '년')} · UST ${F.n(b.coupon, 3)}% ${b.maturity}`, coupon: b.coupon, maturity: b.maturity, price: b.price, accrued: b.accrued,
+      inst = B.list.filter((b) => b.otr).map((b) => ({ key: b.otr, label: `${b.otr.replace('Y', '년')} · ${bondName(b)}`, coupon: b.coupon, maturity: b.maturity, price: b.price, accrued: b.accrued,
         ytm: b.ytm, mdur: b.mdur, dv01: b.dv01, ttm: b.ttm, cr: (b.carry3m || 0) + (b.roll3m || 0) }));
     } else {                                   // 종가가 없으면 par 금리로 만든 모형 종목
       inst = S.outright.map((o) => {
