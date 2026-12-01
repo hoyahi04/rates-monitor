@@ -48,10 +48,10 @@
     const XA = D.xa;
     const xaCard = XA && XA.pairs && XA.pairs.length ? UI.card({ span: 'c12', title: '크로스에셋 국면', cap: '다른 시장이 국채에 대해 말하는 것 · 60일 상관 기준',
       tools: [h('a', { href: '#/xasset', cls: 'cap' }, '크로스에셋 →')],
-      body: [UI.concl(`${XA.pairs.length}개 관계 중 국채에 유리 ${XA.tally.good} · 불리 ${XA.tally.bad} · 중립 ${XA.tally.mid}`),
+      body: [UI.concl(`${XA.pairs.length}개 관계 중 국채 금리 압력 ${window.DeskXaPress.tally(XA.tally)}`),
         h('div', { cls: 'xchips' }, XA.pairs.map((p) => {
           const a = h('a', { href: '#/xasset/detail' }, h('b', null, p.label.replace(/ \(.*\)$/, '')), h('small', null, '60일 ' + F.s(p.r60, 2)),
-            h('span', { cls: 'tone ' + p.tone }, p.regime.split(' · ')[0]));
+            h('span', { cls: 'mute' }, p.regime.split(' · ')[0]), window.DeskXaPress.badge(p.tone));
           a.addEventListener('click', () => { ctx.st.xaSel = p.key; });
           return a;
         }))] }) : null;
