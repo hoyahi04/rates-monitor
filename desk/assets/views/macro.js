@@ -587,12 +587,9 @@
     else si = Math.max(0, PAGES[gi][2].findIndex(([s]) => s === want.split('.')[1]));
     const [gid, , subs] = PAGES[gi], [sid, , shown] = subs[si];
     const nav = h('nav', { cls: 'c12', 'aria-label': '매크로 화면 묶음' },
-      h('div', { style: 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px' }, PAGES.map(([g, t, ss], i) => {
-        const on = i === gi;
-        return h('a', { href: `#/macro/${g}.${ss[0][0]}`, 'aria-current': on ? 'page' : null,
-          style: `display:block;padding:12px 16px;border:1px solid ${on ? 'var(--hl)' : 'var(--line)'};border-radius:8px;text-decoration:none;background:${on ? 'var(--accent-wash)' : 'var(--surface)'};font-size:16px;font-weight:${on ? 700 : 500};color:${on ? 'var(--ink)' : 'var(--ink2)'}` }, t);
-      })),
-      h('div', { cls: 'tabs', style: 'margin-top:14px' }, subs.map(([s, t], i) => h('a', { href: `#/macro/${gid}.${s}`, 'aria-current': i === si ? 'page' : null }, t))));
+      h('div', { cls: 'mgrp' }, PAGES.map(([g, t, ss], i) => h('a', { href: `#/macro/${g}.${ss[0][0]}`, 'aria-current': i === gi ? 'page' : null },
+        h('span', { cls: 'no' }, String(i + 1).padStart(2, '0')), h('b', null, t), h('small', null, ss.flatMap((x, j) => (j ? [' · ', h('span', null, x[1])] : [h('span', null, x[1])])))))),
+      h('div', { cls: 'tabs' }, subs.map(([s, t], i) => h('a', { href: `#/macro/${gid}.${s}`, 'aria-current': i === si ? 'page' : null }, t))));
     const nextW = m0 ? (Math.abs(m0.move) < 5 ? '동결' : `25bp ${m0.move > 0 ? '인상' : '인하'}`) : null;
     const hero = { name: 'Macro & Policy',
       status: [{ text: `매크로 신호 ${L.view_level > 0 ? '금리 하락 쪽' : L.view_level < 0 ? '금리 상승 쪽' : '중립'}`, tone: L.view_level ? 'acc' : '' },
