@@ -3,8 +3,8 @@
 (function () {
   'use strict';
   const { h, F, ok } = UI;
-  /* 국채 금리 압력 표시: 매매 신호가 아니라 관찰이라 빨강·초록(좋음·나쁨)을 쓰지 않는다. 뜻과 모양은 xasset_text.js의 DeskXaPress */
-  const press = (t) => window.DeskXaPress.badge(t);
+  /* 최근 금리와의 동행: 10년 금리와 같이 움직였는지만 보여 준다(원인·선행 아님). 기준과 모양은 xasset_text.js의 DeskXaCo */
+  const Co = window.DeskXaCo;
   const regimeTag = (text) => h('span', { cls: 'tone mid' }, text);
   const sgn = (v) => F.s(v, 2);
 
@@ -27,8 +27,9 @@
       return { title: '크로스에셋 자료가 아직 없습니다', usOnly: true, body: [UI.card({ span: 'c12', title: '크로스에셋', body: UI.empty('자료 없음', 'pipeline/desk/build_data.py를 다시 돌리면 채워집니다.') })] };
     }
     const P = Object.fromEntries(X.pairs.map((p) => [p.key, p])), xa = Object.fromEntries(D.xasset.map((r) => [r.key, r]));
-    const good = X.pairs.filter((p) => p.tone === 'good'), bad = X.pairs.filter((p) => p.tone === 'bad');
-    const tally = window.DeskXaPress.tally(X.tally);
+    const rho = (p) => Co.rho(p, D), co = (p) => Co.badge(rho(p), true);
+    const same = X.pairs.filter((p) => Co.cls(rho(p)) === 'same'), opp = X.pairs.filter((p) => Co.cls(rho(p)) === 'opp');
+    const tally = Co.tally(X.pairs, D);
     if (!ctx.st.xaSel || !P[ctx.st.xaSel]) ctx.st.xaSel = 'sp';
 
     // ── 1. 국면 보드 ──
@@ -37,16 +38,16 @@
       tools: [UI.scaleKey('−', '+'), UI.help('국면 보드 읽는 법', [
         ['무엇을 재나', '자산의 일별 변화와 국채 쪽 짝의 일별 변화가 얼마나 같이 움직였는지(상관, −1~+1)를 최근 60영업일과 250영업일(약 1년)로 잽니다. 국채 가격은 10년 금리 변화에 −를 붙인 값이라 +면 국채 강세입니다. 유가는 10년 기대인플레(BEI), 금은 실질금리 하락과 짝을 짓습니다.'],
         ['국면 이름', '상관이 ±0.2 안이면 불분명, 밖이면 부호에 따라 이름을 붙입니다(60개 표본의 상관은 우연만으로도 ±0.13쯤 흔들리기 때문). 이름은 60일 쪽을 따르고, 1년이 다른 칸이면 ‘전환 중’ 표시가 붙습니다.'],
-        ['국채 금리 압력', '이 국면이 이어질 때 미 국채 금리를 내리는 쪽(▼ 하락 압력, 국채 가격 상승)인지 올리는 쪽(▲ 상승 압력)인지 보여 주는 관찰입니다. 매매 신호가 아닙니다. 팀은 다른 자산을 보고 국채를 사고팔지 않습니다. 서로 겹치는 정보라 점수로 더하지 않고 개수만 셉니다.'],
+        ['최근 금리와의 동행', Co.help],
         ['2016~21 → 2022~', '2022년 인플레 충격 앞뒤로 관계가 어떻게 바뀌었는지 보여 줍니다.']])],
-      body: [h('p', { cls: 'xpress-sum' }, '국채 금리 압력 · ', tally), UI.table([
+      body: [h('p', { cls: 'xpress-sum' }, '최근 3개월 10년 금리와의 동행 · ', tally), UI.table([
         { label: '자산', align: 'l', get: (p) => p.label, fmt: (v, p) => h('span', null, h('b', null, v), h('br'), h('small', { cls: 'mute' }, p.pair)) },
         { label: '60일', get: (p) => p.r60, fmt: sgn, heat: heatC },
         { label: '1년', get: (p) => p.r250, fmt: sgn, heat: heatC },
         { label: '2016~21 → 2022~', align: 'c', sort: false, get: (p) => p.post, fmt: (_, p) => `${sgn(p.pre)} → ${sgn(p.post)}` },
         { label: '60일 상관 1년 추이', align: 'c', sort: false, get: (p) => p.key, fmt: (_, p) => corrSpark(p.hist.r60) },
         { label: '지금 국면', align: 'c', sort: false, get: (p) => p.regime, fmt: (_, p) => h('span', null, regimeTag(p.regime.split(' · ')[0]), p.turn ? h('small', { cls: 'mute' }, ' 전환 중') : null) },
-        { label: '국채 금리 압력', align: 'c', sort: false, get: (p) => p.tone, fmt: (_, p) => press(p.tone) }],
+        { label: '최근 금리와의 동행', title: '최근 60영업일 일별 변화로 잰 10년 금리와의 상관', align: 'c', get: (p) => rho(p), fmt: (_, p) => co(p) }],
         { rows: X.pairs, dense: true, rowCls: (p) => (p.key === ctx.st.xaSel ? 'sel' : ''), onRow: (p) => { ctx.st.xaSel = p.key; if (location.hash === '#/xasset/detail') ctx.rerender(); else ctx.go('xasset', 'detail'); } })],
       foot: `상관은 일별 변화 기준, ${X.pairs[0].date} 종가까지. 구리는 Yahoo HG=F, MOVE는 Yahoo ^MOVE, 나머지는 FRED입니다.` });
 
@@ -69,8 +70,8 @@
       UI.tile({ lab: '‘헤지 성공’ 날', val: X.stockbond.hedge, unit: `/${X.stockbond.n}일`, note: '주가↓·금리↓' }));
     const detail = UI.card({ id: 'detail', span: 'c12', title: '자산 간 상관관계 · ' + p.label, cap: p.pair + ' · 2016년부터',
       tools: [UI.help(p.label + ' — 국채와의 관계', [['작동 원리', t.how], ['과거 사례', h('span', null, (t.past || []).map((x) => h('span', { style: 'display:block' }, '· ' + x)))],
-        ['전략에 주는 의미', t.strat], ['보는 지표 · 경보', t.watch]])],
-      body: [chips, UI.concl(h('span', null, '지금 ', regimeTag(p.regime), ' ', press(p.tone), p.turn ? h('small', { cls: 'mute' }, ' (1년 기준과 달라 전환 중)') : null),
+        ['해석 시 유의점', Co.caveat], ['보는 지표 · 경보', t.watch]])],
+      body: [chips, UI.concl(h('span', null, '지금 ', regimeTag(p.regime), ' ', co(p), p.turn ? h('small', { cls: 'mute' }, ' (1년 기준과 달라 전환 중)') : null),
         (window.DeskXaMean[p.regime] || '') + '.'),
         h('div', { cls: 'xgrid' }, chart, h('div', { cls: 'tiles', style: 'grid-template-columns:repeat(auto-fill,minmax(150px,1fr))' }, tiles))] });
 
@@ -91,7 +92,7 @@
 
     // ── 4. 원자재·인플레 ──
     const O = X.oil, G = X.gold;
-    const oilTxt = O.shock ? `유가 충격 (${O.wti_m1 > 0 ? '상승 · 국채 금리 상승 압력' : '하락 · 국채 금리 하락 압력'})` : '유가 충격 없음';
+    const oilTxt = O.shock ? `유가 ${O.wti_m1 > 0 ? '급등' : '급락'} (기대인플레도 같은 방향)` : '유가 급변 없음';
     const cmdty = UI.card({ id: 'cmdty', span: 'c12', title: '원자재·인플레', cap: '유가 → 기대인플레, 금 → 실질금리, 구리 → 경기',
       tools: [UI.help('원자재와 국채', [['유가', T.wti.how], ['금', T.gold.how], ['구리', T.cu.how],
         ['유가 충격 기준', '유가 1달 ±15% 그리고 5년 BEI가 같은 방향으로 ±10bp 이상.']])],
@@ -130,17 +131,17 @@
         { rows: D.xasset, dense: true, group: (r) => r.group }),
       foot: '원/달러, 엔/달러가 오르면 달러 강세입니다. 금·구리·KOSPI·MOVE는 Yahoo Finance, 나머지는 FRED 값입니다.' });
 
-    const title = good.length && bad.length ? `${F.josa(names(good), '은', '는')} 국채 금리에 하락 압력, ${F.josa(names(bad), '은', '는')} 상승 압력을 주는 국면입니다`
-      : bad.length ? `${F.josa(names(bad), '이', '가')} 국채 금리에 상승 압력을 주는 국면입니다` : good.length ? `${F.josa(names(good), '이', '가')} 국채 금리에 하락 압력을 주는 국면입니다` : '크로스에셋에서 뚜렷한 금리 압력이 없습니다';
+    const title = same.length || opp.length ? `최근 3개월 10년 금리와 ${same.length ? `${F.josa(names(same), '이', '가')} 같은 방향` : ''}${same.length && opp.length ? ', ' : ''}${opp.length ? `${F.josa(names(opp), '이', '가')} 반대 방향` : ''}으로 움직였습니다`
+      : '최근 3개월 10년 금리와 뚜렷하게 같이 움직인 자산이 없습니다';
     const corr = P.sp && ok(P.sp.r60) ? P.sp.r60 : null;
     const hero = { name: 'Cross-Asset',
-      status: [{ text: bad.length && !good.length ? '금리 상승 압력' : good.length && !bad.length ? '금리 하락 압력' : good.length ? '금리 압력 엇갈림' : '뚜렷한 금리 압력 없음', tone: '' },
+      status: [{ text: `금리와 같은 방향 ${same.length} · 반대 방향 ${opp.length}`, tone: '' },
         { text: `변동성 ${quad}`, tone: quad === '평온' ? 'good' : quad === '동반 스트레스' ? 'bad' : 'warn' }],
       kpis: [{ lab: 'S&P 500', val: xa.sp500 ? F.s(xa.sp500.w1, 1) : '–', unit: '% 1주', note: xa.sp500 ? `1달 ${F.s(xa.sp500.m1, 1)}% · ${F.n(xa.sp500.level, 0)}` : '' },
         { lab: 'MOVE', val: xa.move ? F.n(xa.move.level, 0) : '–', unit: '', note: `3년 80%분위 ${F.n(V.p80[1], 0)} · VIX ${xa.vix ? F.n(xa.vix.level, 1) : '–'}` },
         { lab: 'Stock–Bond Corr', val: ok(corr) ? F.s(corr, 2) : '–', unit: '60일', note: '주가와 국채 금리 일별 변화의 상관' }] };
     return { title, usOnly: true, hero,
-      lead: `${X.pairs.length}개 관계 중 ${tally}. 주식-국채 60일 상관 ${sgn(P.sp && P.sp.r60)}, 1년 ${sgn(P.sp && P.sp.r250)}`,
+      lead: `${X.pairs.length}개 자산의 최근 3개월 10년 금리와의 동행: ${tally}. 주식-국채 60일 상관 ${sgn(P.sp && P.sp.r60)}, 1년 ${sgn(P.sp && P.sp.r250)}`,
       sub: `상관은 일별 변화 기준이고 ±${X.th}를 넘어야 국면 이름이 붙습니다. 자세한 설명은 카드마다 오른쪽 위 ? 단추에 있습니다. 숫자는 ${X.pairs[0].date} 종가 기준입니다.`,
       tabs: [['board', '국면 보드'], ['detail', '자산 간 상관관계'], ['fx', '해외 수요'], ['cmdty', '원자재·인플레'], ['vol', '변동성'], ['table', '자산별 등락']],
       pages: { board: [board], detail: [detail], fx: [fx], cmdty: [cmdty], vol: [vol], table: [table] } };

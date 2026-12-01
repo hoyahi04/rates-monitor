@@ -46,12 +46,12 @@
 
     // 크로스에셋 국면: 종합 한 줄 + 자산 8개 (누르면 크로스에셋 탭의 그 자산으로)
     const XA = D.xa;
-    const xaCard = XA && XA.pairs && XA.pairs.length ? UI.card({ span: 'c12', title: '크로스에셋 국면', cap: '다른 시장이 국채에 대해 말하는 것 · 60일 상관 기준',
+    const xaCard = XA && XA.pairs && XA.pairs.length ? UI.card({ span: 'c12', title: '크로스에셋 국면', cap: '자산마다 최근 3개월 10년 금리와 같이 움직였는지 · 일별 변화의 상관',
       tools: [h('a', { href: '#/xasset', cls: 'cap' }, '크로스에셋 →')],
-      body: [UI.concl(`${XA.pairs.length}개 관계 중 국채 금리 압력 ${window.DeskXaPress.tally(XA.tally)}`),
+      body: [UI.concl(`${XA.pairs.length}개 자산 중 10년 금리와 ${window.DeskXaCo.tally(XA.pairs, D)}`),
         h('div', { cls: 'xchips' }, XA.pairs.map((p) => {
-          const a = h('a', { href: '#/xasset/detail' }, h('b', null, p.label.replace(/ \(.*\)$/, '')), h('small', null, '60일 ' + F.s(p.r60, 2)),
-            h('span', { cls: 'mute' }, p.regime.split(' · ')[0]), window.DeskXaPress.badge(p.tone));
+          const a = h('a', { href: '#/xasset/detail' }, h('b', null, p.label.replace(/ \(.*\)$/, '')), h('small', null, '금리와 상관 ' + F.s(window.DeskXaCo.rho(p, D), 2)),
+            window.DeskXaCo.badge(window.DeskXaCo.rho(p, D)));
           a.addEventListener('click', () => { ctx.st.xaSel = p.key; });
           return a;
         }))] }) : null;

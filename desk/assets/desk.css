@@ -320,14 +320,15 @@ table.t tfoot td { border-top: 1px solid var(--line); font-weight: 600; }
 .tone.good { background: color-mix(in srgb, var(--s3) 16%, transparent); color: var(--ink); }
 .tone.bad { background: color-mix(in srgb, var(--up) 16%, transparent); color: var(--ink); }
 .tone.mid { background: var(--wash); color: var(--ink2); }
-/* 국채 금리 압력 (크로스에셋): 관찰이지 매매 신호가 아니므로 빨강·초록 대신 파랑 ▼ · 회색 ● · 주황 ▲ */
-.press { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; line-height: 1.6; padding: 0 9px; border-radius: 99px; white-space: nowrap; color: var(--ink); }
-.press i { font-style: normal; font-size: 10px; }
-.press.dn { background: color-mix(in srgb, var(--s1) 14%, transparent); } .press.dn i { color: var(--s1); }
-.press.up { background: color-mix(in srgb, var(--s2) 16%, transparent); } .press.up i { color: var(--s2); }
-.press.mid { background: var(--wash); color: var(--ink2); } .press.mid i { color: var(--s-mute); }
-.xpress-sum { margin: 0; padding: 10px 12px; font-size: 13px; color: var(--ink2); border-bottom: 1px solid var(--line); }
-.xchips .press { display: flex; width: max-content; margin-top: 4px; }
+/* 최근 금리와의 동행 (크로스에셋): 원인·방향 신호로 읽히지 않게 화살표·빨강·초록 없이 보라(같은 방향) · 청록(반대 방향) · 회색 */
+.co { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; line-height: 1.6; padding: 0 9px; border-radius: 99px; white-space: nowrap; color: var(--ink); }
+.co i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.co small, .concl .co small { display: inline; margin: 0; font-size: 11px; font-weight: 400; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.co.same { background: color-mix(in srgb, #8a5cd6 16%, transparent); } .co.same i { background: #8a5cd6; }
+.co.opp { background: color-mix(in srgb, #14a3a3 16%, transparent); } .co.opp i { background: #14a3a3; }
+.co.none { background: var(--wash); color: var(--ink2); } .co.none i { background: var(--s-mute); }
+.xco-sum { margin: 0; padding: 10px 12px; font-size: 13px; color: var(--ink2); border-bottom: 1px solid var(--line); }
+.xchips .co { display: flex; width: max-content; margin-top: 4px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
 .chips button { font-size: 12px; border: 1px solid var(--line); border-radius: 99px; padding: 2px 10px; background: var(--surface); color: var(--ink2); cursor: pointer; }
 .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
