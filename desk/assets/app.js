@@ -77,7 +77,7 @@
         h('span', null, '일별 종가 · 실시간 아님')));
 
     const sel = (key, label, opts) => {
-      const el = h('select', { 'aria-label': label }, opts.map(([v, t, off]) => h('option', { value: v, disabled: off || null }, t)));
+      const el = h('select', { 'aria-label': label, 'data-key': key }, opts.map(([v, t, off]) => h('option', { value: v, disabled: off || null }, t)));
       el.value = st[key];
       el.addEventListener('change', () => { setFilter(key, el.value); });
       return h('label', { cls: 'flt' }, label, el);
@@ -100,8 +100,8 @@
       sel('mat', '만기', [['all', '전체'], ['short', '단기 · 2년 이하'], ['mid', '중기 · 3~7년'], ['long', '장기 · 10년 이상']]),
       sel('ccy', '통화', [['USD', 'USD'], ['KRW', 'KRW']]),
       h('span', { cls: 'grow' }),
-      h('span', { cls: 'asof num' }, `${D.meta.asof} 종가`), newsBtn, themeBtn);
-    top.querySelector('select[aria-label="통화"]').value = st.region === 'KR' ? 'KRW' : 'USD';
+      h('span', { cls: 'asof num' }, `${D.meta.asof} 종가`), newsBtn, themeBtn, window.I18N ? I18N.toggle() : null);
+    top.querySelector('select[data-key="ccy"]').value = st.region === 'KR' ? 'KRW' : 'USD';
 
     document.body.appendChild(h('div', { cls: 'app' }, side, h('div', { cls: 'main' }, top, h('main', { cls: 'view', id: 'view' }))));
     document.body.appendChild(h('div', { cls: 'scrim', id: 'scrim' }));
@@ -115,9 +115,9 @@
     st[key] = value;
     save();
     document.querySelectorAll('.top select').forEach((el) => {
-      const lab = el.getAttribute('aria-label');
-      if (lab === '지역') el.value = st.region;
-      if (lab === '통화') el.value = st.region === 'KR' ? 'KRW' : 'USD';
+      const key = el.dataset.key;                  // 영어 화면에서는 aria-label이 번역되므로 data-key로 찾는다
+      if (key === 'region') el.value = st.region;
+      if (key === 'ccy') el.value = st.region === 'KR' ? 'KRW' : 'USD';
     });
     render(true);
   }
