@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages (production → /, main → /beta/)
+name: Deploy to GitHub Pages (production → /, main → /beta/, 작업 브랜치 → /preview/<브랜치>/)
 
 # 베타(/beta/)는 배포할 때마다 공개 자료를 새로 받아서 올린다. 받은 자료는 저장소에 커밋하지 않는다
 # (main은 PR로만 바뀌므로). 그래서 매일 정해진 시각에 이 작업을 돌려 베타를 최신으로 만든다.
@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: "30 23 * * 1-5"   # 평일 23:30 UTC = 한국 시간 화~토 08:30 (미국 장 마감 뒤)
   push:
-    branches: [main, production]
+    branches: ["**"]          # 작업 브랜치에 push해도 그 브랜치 미리보기(/preview/<브랜치>/)를 새로 올린다
     paths:
       - "desk/**"
       - "pipeline/inputs/**"
@@ -34,6 +34,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # 미리보기용으로 모든 브랜치 기록을 받는다
       - uses: actions/checkout@v4
         with:
           ref: production
@@ -91,6 +93,36 @@ jobs:
           bash scripts/build_site.sh _src/production _site
           bash scripts/build_site.sh _src/main _site/beta
           touch _site/.nojekyll
+      # 작업 브랜치 미리보기: main에 아직 합치지 않았고 최근 14일 안에 커밋이 있는 브랜치만.
+      # 자료(desk_data.js)는 그 브랜치에 커밋된 값을 그대로 쓴다 (새로 받지 않음).
+      - name: Build branch previews (/preview/<브랜치>/)
+        run: |
+          mkdir -p _site/preview
+          since=$(date -d '14 days ago' +%s)
+          rows=""
+          for ref in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin); do
+            b="${ref#origin/}"
+            case "$b" in main|production|HEAD|origin) continue;; esac
+            git merge-base --is-ancestor "$ref" origin/main && continue          # 이미 main에 들어간 브랜치
+            [ "$(git log -1 --format=%ct "$ref")" -lt "$since" ] && continue      # 오래된 브랜치
+            dir="_prev/$b"; mkdir -p "$dir"
+            git archive "$ref" | tar -x -C "$dir"
+            if bash scripts/build_site.sh "$dir" "_site/preview/$b"; then
+              when=$(git log -1 --format='%cd' --date=format:'%m-%d %H:%M' "$ref")
+              rows="$rows<li><a href=\"$b/desk/\">$b</a> <small>$when UTC · $(git rev-list --count origin/main.."$ref")개 커밋 앞섬</small></li>"
+            else
+              echo "::warning::$b 미리보기를 만들지 못했습니다"
+            fi
+          done
+          cat > _site/preview/index.html <<HTML
+          <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>브랜치 미리보기 · Rates Desk</title>
+          <style>body{font:15px/1.6 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 16px}small{color:#777;margin-left:8px}</style>
+          <h1>브랜치 미리보기</h1>
+          <p>main에 아직 합치지 않은 작업 브랜치(최근 14일)입니다. 자료는 각 브랜치에 커밋된 값입니다.
+          <a href="../beta/desk/">main(베타)</a> · <a href="../desk/">확정본</a></p>
+          <ul>$rows</ul>
+          HTML
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

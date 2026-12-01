@@ -12,6 +12,7 @@
 |---|---|---|
 | `/` | `production` | 확정본. 발표와 투자판단에는 이 화면만 쓴다 |
 | `/beta/` | `main` | 팀 내부 베타. 1차 완성본을 같이 본다 |
+| `/preview/` | 작업 브랜치 | main에 합치기 전 브랜치별 미리보기 ([목록](https://hoyahi04.github.io/rates-monitor/preview/)). 예: `/preview/서호연/desk/` |
 
 ## 폴더
 
