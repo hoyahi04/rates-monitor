@@ -1,4 +1,4 @@
-/* 1. 금리 동향 (Rates Moves) — 무엇이 움직였나: 커브 모니터, 금리 히트맵, 스프레드 보드, 크로스에셋 요약(자세한 것은 xasset.js), 지표물 */
+/* 1. 금리 동향 (Rates Moves) — 무엇이 움직였나: 커브 모니터, 금리 히트맵, 스프레드 보드, 지표물 (크로스에셋은 xasset.js) */
 (function () {
   'use strict';
   const { h, F, ok } = UI;
@@ -105,15 +105,6 @@
       body: srows.length ? [spreadTable(), h('div', { style: 'height:14px' }), chartSlot] : UI.empty('이 조건에 맞는 스프레드가 없습니다', '자산군이나 지역 필터를 바꿔 보세요.'),
       foot: '신용 스프레드(ICE BofA 지수)는 FRED가 최근 3년치만 제공합니다. 기준일이 금리보다 하루 늦을 수 있습니다.' });
 
-    // ── 크로스에셋: 자세한 표와 국면은 크로스에셋 탭으로 옮겼다. 여기에는 요약 한 줄과 링크만 ──
-    const XA = D.xa;
-    const xCard = UI.card({ id: 'xasset', span: 'c12', title: '크로스에셋', cap: '주식·통화·원자재·변동성과 국채의 관계',
-      tools: [h('a', { href: '#/xasset', cls: 'cap' }, '크로스에셋 →')],
-      body: XA && XA.tally ? UI.concl(`${XA.pairs.length}개 관계 중 국채에 유리 ${XA.tally.good} · 불리 ${XA.tally.bad} · 중립 ${XA.tally.mid}`,
-        XA.pairs.map((p) => `${p.label.replace(/ \(.*\)$/, '')}: ${p.regime}`).join(' · '))
-        : UI.empty('크로스에셋 자료가 없습니다', ''),
-      foot: '자산별 등락 표, 국면 보드, 변동성 지도는 크로스에셋 탭에 있습니다.' });
-
     // ── 지표물 ──
     let bondCard;
     if (kr) {
@@ -149,8 +140,8 @@
     }
     return { title: con.title, lead: headline(blk, name), usOnly: false, hero,
       sub: `${con.why ? '근거: ' + con.why + '. ' : ''}${blk.asof} 종가이고, 상단의 지역·만기·자산군 필터가 이 화면의 표와 차트에 적용됩니다.`,
-      tabs: [['curve', '커브 모니터'], ['heat', '금리 히트맵'], ['months', '월별 변화'], ['spreads', '스프레드 보드'], ['xasset', '크로스에셋'], ['bonds', '지표물']],
-      pages: { curve: [curveCard], heat: [heatCard], months: [monthCard], spreads: [spreadCard], xasset: [xCard], bonds: [bondCard] } };
+      tabs: [['curve', '커브 모니터'], ['heat', '금리 히트맵'], ['months', '월별 변화'], ['spreads', '스프레드 보드'], ['bonds', '지표물']],
+      pages: { curve: [curveCard], heat: [heatCard], months: [monthCard], spreads: [spreadCard], bonds: [bondCard] } };
   };
 
   /* 종목 표의 한 줄 → 채권 상세에 넘길 값 */
