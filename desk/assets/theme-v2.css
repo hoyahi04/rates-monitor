@@ -73,10 +73,11 @@
 [data-version="2"] .vhead h1 { font-size: 30px; line-height: 1.27; font-weight: 400; letter-spacing: -.5px; max-width: 30em; }
 [data-version="2"] .vhead .lead { margin-top: 12px; font-size: 19px; font-weight: 400; letter-spacing: -.3px; color: var(--ink2); max-width: 46em; }
 [data-version="2"] .vhead .sub { margin-top: 10px; }
-[data-version="2"] .tabs { gap: 4px 18px; margin-top: 16px; }
-[data-version="2"] .tabs a { border: 0; background: none; padding: 0; border-radius: 0; color: var(--head); font-size: 13px; }
-[data-version="2"] .tabs a:hover { background: none; text-decoration: underline; }
-[data-version="2"] .tabs a[aria-current="page"] { background: none; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+/* 안쪽 탭: 회색 바탕 위에서 고른 탭만 흰 알약으로 떠오른다 (언어 단추와 같은 모양) */
+[data-version="2"] .tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; margin-top: 18px; border-radius: 10px; background: var(--wash); }
+[data-version="2"] .tabs a { padding: 6px 14px; border: 0; border-radius: 7px; background: none; color: var(--ink2); font-size: 13px; font-weight: 500; line-height: 1.35; transition: background-color .15s, color .15s; }
+[data-version="2"] .tabs a:hover { color: var(--ink); text-decoration: none; }
+[data-version="2"] .tabs a[aria-current="page"] { background: var(--surface); color: var(--ink); font-weight: 600; text-decoration: none; box-shadow: 0 1px 2px rgba(0, 0, 0, .10), 0 2px 8px rgba(0, 0, 0, .06); }
 [data-version="2"] .grid { gap: 34px 32px; }
 [data-version="2"] .grid .grid { gap: 18px 24px; }
 [data-version="2"] .stack { gap: 34px; }
@@ -168,3 +169,16 @@
 .langseg button { border: 0; background: transparent; height: 26px; min-width: 32px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--ink3, var(--ink2)); cursor: pointer; }
 .langseg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
 .langseg button:hover { color: var(--ink); }
+
+/* 매크로 화면 묶음 상자: 회색 상자 셋, 고른 묶음은 파란 상자. 아래 안쪽 탭과 이어 보이도록 간격을 줄인다 */
+.mgrp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.mgrp a { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 14px 18px 13px; border-radius: 10px; background: var(--wash); color: var(--ink2); text-decoration: none; transition: background-color .15s; }
+.mgrp a:hover { background: var(--line2); text-decoration: none; }
+.mgrp .no { font-size: 11.5px; font-weight: 600; letter-spacing: .5px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.mgrp b { font-size: 16.5px; font-weight: 650; letter-spacing: -.3px; color: var(--ink); }
+.mgrp small { font-size: 12px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mgrp a[aria-current="page"], .mgrp a[aria-current="page"]:hover { background: var(--hl); }
+.mgrp a[aria-current="page"] b { color: var(--hl-ink); }
+.mgrp a[aria-current="page"] .no, .mgrp a[aria-current="page"] small { color: rgba(255, 255, 255, .78); }
+.mgrp + .tabs { margin-top: 14px; }
+@media (max-width: 720px) { .mgrp { grid-template-columns: 1fr; gap: 6px; } .mgrp a { padding: 11px 14px; } .mgrp small { display: none; } }
