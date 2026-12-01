@@ -26,6 +26,8 @@
 
   // ───────── 숫자 표기 ─────────
   const ok = (v) => v != null && isFinite(v);
+  const EN = !!(window.I18N && window.I18N.en);   // 영어 화면이면 달·요일·금액 단위를 영어로 쓴다 (나머지 글자는 i18n.js가 바꾼다)
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const F = {
     n(v, d = 2) { return ok(v) ? Number(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−') : '–'; },
     s(v, d = 0) {                                   // 부호 붙은 숫자
@@ -41,6 +43,7 @@
     bn(v, d) {                                       // 십억 달러 단위 값 → '690억 달러', '2.98조 달러'
       if (!ok(v)) return '–';
       const a = Math.abs(v), sign = v < 0 ? '−' : '';
+      if (EN) return a >= 1000 ? sign + '$' + F.n(a / 1000, d == null ? 2 : d) + 'tn' : sign + '$' + F.n(a, a >= 100 ? 0 : 1) + 'bn';
       return a >= 1000 ? sign + F.n(a / 1000, d == null ? 2 : d) + '조 달러' : sign + F.n(a * 10, 0) + '억 달러';
     },
     bnS(v) { return !ok(v) ? '–' : (v > 0 ? '+' : '') + F.bn(v); },
@@ -50,9 +53,9 @@
     },
     md(d) { return d ? d.slice(5, 10) : '–'; },
     ym(d) { return d ? d.slice(2, 4) + '.' + d.slice(5, 7) : '–'; },
-    mon(d) { return d ? Number(d.slice(5, 7)) + '월' : '–'; },
-    kdate(d) { return d ? Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8, 10)) + '일' : '–'; },
-    wd(d) { return '일월화수목금토'[new Date(d + 'T00:00:00Z').getUTCDay()]; },
+    mon(d) { return d ? (EN ? MON[Number(d.slice(5, 7)) - 1] : Number(d.slice(5, 7)) + '월') : '–'; },
+    kdate(d) { return d ? (EN ? MON[Number(d.slice(5, 7)) - 1] + ' ' + Number(d.slice(8, 10)) : Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8, 10)) + '일') : '–'; },
+    wd(d) { const i = new Date(d + 'T00:00:00Z').getUTCDay(); return EN ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][i] : '일월화수목금토'[i]; },
     days(a, b) { return Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000); },
   };
   const dirCls = (v) => (!ok(v) || Math.abs(v) < 1e-9 ? '' : v > 0 ? 'up' : 'down');

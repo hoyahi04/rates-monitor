@@ -70,27 +70,26 @@
     // ── 포지셔닝 ──
     const tenorY = { '2Y': 2, '5Y': 5, '10Y': 10, U10: 10, UB20: 20, UB30: 30 };
     const cf = (FL.cftc || []).filter((c) => ctx.matOk(tenorY[c.key] || 10));
-    let sel = (cf.find((c) => c.key === '10Y') || cf[0] || {}).key;
-    const cfSlot = h('div');
-    const drawCf = () => {
-      const c = cf.find((x) => x.key === sel);
-      if (!c) { cfSlot.replaceChildren(); return; }
-      cfSlot.replaceChildren(h('p', { cls: 'note', style: 'margin:0 0 6px;color:var(--ink2)' }, `${c.name} 순포지션 · 최근 3년`),
-        UI.line({ x: c.dates, h: 210, zero: true, tipFmt: (v) => F.s(v, 0), unit: '천', aria: c.name + ' 순포지션',
-          series: [{ name: '자산운용사', color: 'var(--s1)', values: c.am_s }, { name: '레버리지 펀드', color: 'var(--s2)', values: c.lev_s }] }));
-    };
-    drawCf();
+    // 2Y·5Y·10Y 순포지션을 나란히. 5Y는 우리 벨리 오버웨이트와 바로 이어지므로 표시를 단다
+    const cfMain = ['2Y', '5Y', '10Y'].map((k) => cf.find((c) => c.key === k)).filter(Boolean);
+    const cfCol = { am: 'var(--s1)', lev: 'var(--s2)' };
+    const cfCharts = cfMain.length ? [UI.legend([{ name: '자산운용사', color: cfCol.am }, { name: '레버리지 펀드', color: cfCol.lev }]),
+      h('div', { cls: 'grid', style: 'margin-top:6px' }, cfMain.map((c) => h('div', { cls: 'c4', style: 'min-width:0' },
+        h('p', { cls: 'note', style: 'margin:0 0 4px;color:var(--ink2)' }, `${c.key} 순포지션 (롱−숏) · 최근 3년 `,
+          c.key === '5Y' ? h('span', { cls: 'pill acc' }, '벨리') : null),
+        UI.line({ x: c.dates, h: 180, zero: true, legend: false, tipFmt: (v) => F.s(v, 0), unit: '천', aria: c.name + ' 순포지션',
+          series: [{ name: '자산운용사', color: cfCol.am, values: c.am_s }, { name: '레버리지 펀드', color: cfCol.lev, values: c.lev_s }] }))))] : [];
     const who = (key, label) => [
-      { label: label + ' 순', get: (c) => c[key].net_k, fmt: (v) => F.s(v, 0) },
+      { label: label + ' 순포지션', get: (c) => c[key].net_k, fmt: (v) => F.s(v, 0) },
       { label: '1주', get: (c) => c[key].w1_k, fmt: (v) => F.s(v, 0), heat: (v) => UI.heat(v, 200) },
       { label: '3년 백분위', get: (c) => c[key].pct3y, fmt: (v) => F.n(v, 0), heat: (v) => UI.heatPct(v) }];
     const cfCard = UI.card({ id: 'positioning', span: 'c12', title: '포지셔닝 (CFTC 국채선물)', cap: cf.length ? `${cf[0].date} · 천 계약` : '주 1회',
       tools: [UI.scaleKey('매도 쪽', '매수 쪽'), UI.help('포지셔닝 읽는 법', [['자료', 'CFTC 국채선물 보고서(주 1회, 화요일 기준)입니다. 단위는 천 계약입니다.'],
-        ['차트', '표의 줄을 누르면 아래 차트가 그 계약으로 바뀝니다.'], ['3년 백분위', '지금 순포지션이 지난 3년 가운데 어디쯤인지입니다. 100에 가까울수록 매수 쪽으로 치우쳤습니다.'],
+        ['순포지션', '롱(매수) 계약 수에서 숏(매도) 계약 수를 뺀 값입니다. 0보다 크면 매수 쪽, 작으면 매도 쪽으로 기울었습니다.'], ['차트', '2Y·5Y·10Y 선물의 순포지션을 나란히 그렸습니다. 5Y는 우리 벨리 오버웨이트와 직접 이어지는 만기입니다.'], ['3년 백분위', '지금 순포지션이 지난 3년 가운데 어디쯤인지입니다. 100에 가까울수록 매수 쪽으로 치우쳤습니다.'],
         ['주의', '레버리지 펀드의 순매도는 대부분 현물 국채를 사고 선물을 파는 베이시스 거래의 선물 쪽 다리입니다. 순매도가 크다는 것만으로 금리 상승에 베팅했다고 읽으면 안 됩니다.']])],
       body: cf.length ? [UI.table([{ label: '계약', align: 'l', get: (c) => c.name }, { label: '미결제 약정', get: (c) => c.oi_k, fmt: (v) => F.n(v, 0) }]
         .concat(who('am', '자산운용사'), who('lev', '레버리지 펀드'), who('dealer', '딜러')),
-        { rows: cf, dense: true, onRow: (c) => { sel = c.key; drawCf(); } }), h('div', { style: 'height:14px' }), cfSlot]
+        { rows: cf, dense: true }), h('div', { style: 'height:14px' })].concat(cfCharts)
         : UI.empty('포지션 자료가 없습니다', 'CFTC 보고서를 받지 못했거나 만기 필터에 맞는 계약이 없습니다.'),
     });
 

@@ -32,14 +32,15 @@
     }));
   }
   function setTop(label, value) {
-    const el = document.querySelector(`.top select[aria-label="${label}"]`);
+    const key = { '만기': 'mat', '자산군': 'asset', '지역': 'region' }[label];   // 영어 화면에서는 aria-label이 번역되므로 data-key로 찾는다
+    const el = document.querySelector(`.top select[data-key="${key}"]`);
     el.value = value;
     el.dispatchEvent(new Event('change'));
   }
   setTimeout(() => {
     poke('기본');
     for (const [lab, vals] of [['만기', ['short', 'mid', 'long', 'all']], ['자산군', ['govt', 'credit', 'all']], ['지역', ['KR', 'US']]]) {
-      for (const v of vals) step(`필터 ${lab}=${v}`, () => { setTop(lab, v); if (document.querySelector('#view .empty b') && /그리지 못했습니다/.test(document.querySelector('#view .empty b').textContent)) throw new Error('화면 오류'); });
+      for (const v of vals) step(`필터 ${lab}=${v}`, () => { setTop(lab, v); if (document.querySelector('#view .empty b') && /그리지 못했습니다|Couldn't render/.test(document.querySelector('#view .empty b').textContent)) throw new Error('화면 오류'); });
     }
     ['3M', '1Y', '3Y', '5Y', 'ALL', '1Y'].forEach((v) => step('기간 ' + v, () => { const b = document.querySelector(`#view [data-period="${v}"]`); if (b) b.click(); }));
     setTimeout(() => {
