@@ -1,5 +1,11 @@
 # Y-FoRM Rates Monitor
 
+<!-- branch-preview -->
+> 🔎 **이 브랜치(`변수현`) 미리보기: 주소 준비 중**
+> 이 브랜치에 push한 내 수정본을 main과 따로 볼 수 있어요. push 후 1~2분 뒤 반영돼요.
+> main(공통) 버전: [https://rates-monitor-5qp.pages.dev/desk/](https://rates-monitor-5qp.pages.dev/desk/)
+<!-- /branch-preview -->
+
 미국 국채 중심의 채권 데스크 대시보드다. 공개 자료만으로 만들며, 팀 발표와 투자의사결정, 예비 펀드운용에 쓴다.
 
 | 주소 | 브랜치 | 용도 |
