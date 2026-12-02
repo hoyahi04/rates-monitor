@@ -1,10 +1,11 @@
 # Y-FoRM Rates Monitor
 
 <!-- branch-preview -->
-> 🔎 **이 브랜치(`최봄`) 미리보기: 주소 준비 중**
+> 🔎 **이 브랜치(`최봄`) 미리보기: [https://branch-lfs86on187.rates-monitor-5qp.pages.dev/desk/](https://branch-lfs86on187.rates-monitor-5qp.pages.dev/desk/)**
 > 이 브랜치에 push한 내 수정본을 main과 따로 볼 수 있어요. push 후 1~2분 뒤 반영돼요.
 > main(공통) 버전: [https://rates-monitor-5qp.pages.dev/desk/](https://rates-monitor-5qp.pages.dev/desk/)
 <!-- /branch-preview -->
+
 
 
 > **팀 내부 베타: [https://hoyahi04.github.io/rates-monitor/beta/](https://hoyahi04.github.io/rates-monitor/beta/)** -> 요거 보기
