@@ -1132,7 +1132,10 @@ def flows_block(I, grid, cols):
     auc = sd["auctions"]
     size = {(d0, t): (o, c) for d0, t, o, c in zip(auc["auction_date"], auc["tenor"], auc["offering_bn"], auc["coupon"])}
     recent = []
-    for e in sup["events"][-14:][::-1]:
+    # 최근 1년치 장기물 입찰 (마지막 입찰일 기준 365일 안)
+    ev = sup["events"]
+    y1 = (date.fromisoformat(ev[-1]["date"]) - timedelta(days=365)).isoformat() if ev else ""
+    for e in [x for x in ev if x["date"] > y1][::-1]:
         o, c = size.get((e["date"], e["tenor"]), (None, None))
         recent.append({"date": e["date"], "tenor": e["tenor"], "reopen": e["reopen"], "size_bn": o, "coupon": c,
                        "hy": e["hy"], "btc": e["btc"], "btc_avg": e["avg"], "btc_gap": r(e["btc"] - e["avg"], 2) if e["avg"] else None,
