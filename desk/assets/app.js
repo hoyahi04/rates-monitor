@@ -69,9 +69,9 @@
     const nav = h('nav', { cls: 'nav', 'aria-label': '메뉴' }, MENU.map((m) => (m.sep ? h('div', { cls: 'sep' })
       : h('a', { href: '#/' + m.id, 'data-route': m.id }, icon(m.icon), h('span', null, m.name)))));
     // 버전은 2 하나뿐이다 (2026-11-28 버전 1 정리). index.html이 data-version="2"로 theme-v2.css를 켠다.
-    const ver = '2';
+    // 'v2' 배지는 2026-12-04 제거.
     const side = h('aside', { cls: 'side' },
-      h('div', { cls: 'brand' }, h('b', null, 'Rates Desk'), h('span', null, '채권 데스크 대시보드'), h('span', { cls: 'ver' }, 'v' + ver)),
+      h('div', { cls: 'brand' }, h('b', null, 'Rates Desk'), h('span', null, '채권 데스크 대시보드')),
       nav,
       h('div', { cls: 'foot' }, h('span', null, `금리 기준일 ${D.meta.asof}`), h('span', null, `자료 갱신 ${D.meta.generated.slice(5)} UTC`),
         h('span', null, '일별 종가 · 실시간 아님')));
