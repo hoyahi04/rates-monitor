@@ -375,3 +375,6 @@ table.t tr.sel td { background: var(--accent-wash); }
 
 /* 카드 안 기간 버튼 (위쪽 공통 기간 버튼 대신) */
 .pseg { display: inline-flex; gap: 2px; white-space: nowrap; }
+
+/* 카드 "표" 단추로 아래에 펼치는 값 표 (차트·표는 그대로 둔다) */
+.card .alt-below { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); max-height: 420px; overflow-y: auto; }

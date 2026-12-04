@@ -22,7 +22,7 @@
         { label: '1달', get: (r) => r.m1, fmt: (v) => F.bp(v), heat: (v) => UI.heat(v, 25) }, { label: '1년', get: (r) => r.y1, fmt: (v) => F.bp(v), heat: (v) => UI.heat(v, 50) },
         { label: 'z-score (3년)', get: (r) => r.z3y, fmt: (v) => F.s(v, 2), heat: (v) => UI.heat(v, 2.5) },
         { label: '3년 백분위', get: (r) => r.pct3y, fmt: (v) => F.n(v, 0), heat: (v) => UI.heatPct(v) }], { rows: R.tp.rows, dense: true }))),
-      alt: tp.alt });
+      alt: tp.alt, altBelow: true });
 
     // ── 종목 상대가치 ──
     let rvCard;

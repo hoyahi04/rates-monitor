@@ -149,7 +149,8 @@
   }
 
   // ───────── 카드 ─────────
-  /* {id, span, title, cap, body, foot, flush, tools:[Node], alt: () => Node}  alt가 있으면 "표" 단추로 바꿔 볼 수 있다 */
+  /* {id, span, title, cap, body, foot, flush, tools:[Node], alt: () => Node, altBelow}  alt가 있으면 "표" 단추로 바꿔 볼 수 있다.
+     altBelow면 차트·표는 그대로 두고 그 아래에 값 표를 펼친다 */
   function card(o) {
     const body = h('div', { cls: 'body' + (o.flush ? ' flush' : '') }, o.body);
     const head = h('header', null, h('h2', null, o.title), o.cap ? h('span', { cls: 'cap' }, o.cap) : null, h('span', { cls: 'sp' }), o.tools || null);
@@ -160,8 +161,12 @@
       btn.addEventListener('click', () => {
         on = !on;
         btn.setAttribute('aria-pressed', String(on));
-        body.replaceChildren(...(on ? [o.alt()] : main));
-        body.classList.toggle('flush', on || !!o.flush);
+        if (o.altBelow) {
+          body.replaceChildren(...(on ? main.concat([h('div', { cls: 'alt-below' }, o.alt())]) : main));
+        } else {
+          body.replaceChildren(...(on ? [o.alt()] : main));
+          body.classList.toggle('flush', on || !!o.flush);
+        }
       });
       head.appendChild(btn);
     }
