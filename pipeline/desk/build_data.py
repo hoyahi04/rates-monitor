@@ -1055,6 +1055,14 @@ def macro_block(I, grid, cols, events):
     # 월별 지표 표 (기준월 기준). 색은 각 열의 지난 60개월 대비 위치(z-score)에 방향을 곱해 정한다.
     gdates = gm["dates"]
     im = idt["monthly"]
+    # 고용과 물가는 발표 시점이 달라 월 수가 다를 수 있다(예: 고용 11월 발표, CPI 11월 미발표).
+    # 순서(k)가 아니라 기준월(YYYY-MM)로 맞춰 읽는다.
+    im_pos = {d0[:7]: j for j, d0 in enumerate(im["dates"])}
+
+    def im_at(key, ym):
+        j = im_pos.get(ym)
+        vals = im[key]
+        return vals[j] if j is not None and j < len(vals) else None
 
     def month_last(series_dates, vals, ym):
         out = None
@@ -1071,10 +1079,10 @@ def macro_block(I, grid, cols, events):
     spec = [("nfp", "고용 증감", "고용", "천 명", 0, 1, lambda ym, k: gm["payems_chg"][k]),
             ("ur", "실업률", "고용", "%", 1, -1, lambda ym, k: gm["unrate"][k]),
             ("claims", "실업수당 4주", "고용", "천 건", 0, -1, lambda ym, k: claims_m.get(ym)),
-            ("cpi_yoy", "근원 CPI 전년비", "물가", "%", 2, 1, lambda ym, k: im["core_cpi_12m"][k]),
-            ("cpi_3m", "근원 CPI 3개월", "물가", "%", 2, 1, lambda ym, k: im["core_cpi_3m_ann"][k]),
-            ("pce_yoy", "근원 PCE 전년비", "물가", "%", 2, 1, lambda ym, k: im["core_pce_12m"][k]),
-            ("mich", "미시간 1년 기대", "물가", "%", 1, 1, lambda ym, k: im["mich_1y"][k]),
+            ("cpi_yoy", "근원 CPI 전년비", "물가", "%", 2, 1, lambda ym, k: im_at("core_cpi_12m", ym)),
+            ("cpi_3m", "근원 CPI 3개월", "물가", "%", 2, 1, lambda ym, k: im_at("core_cpi_3m_ann", ym)),
+            ("pce_yoy", "근원 PCE 전년비", "물가", "%", 2, 1, lambda ym, k: im_at("core_pce_12m", ym)),
+            ("mich", "미시간 1년 기대", "물가", "%", 1, 1, lambda ym, k: im_at("mich_1y", ym)),
             ("ff", "정책금리 상단", "금리", "%", 2, 1, lambda ym, k: month_last(pd["daily"]["dates"], pd["daily"]["upper"], ym)),
             ("y2", "2년", "금리", "%", 2, 1, lambda ym, k: month_last(grid, cols["y2"], ym)),
             ("y10", "10년", "금리", "%", 2, 1, lambda ym, k: month_last(grid, cols["y10"], ym)),
